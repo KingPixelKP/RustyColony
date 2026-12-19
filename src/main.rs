@@ -113,14 +113,14 @@ impl Colony {
         }
         let mut applied = false;
         self.feed_colonists();
-        if self.day % 3 == 0 {
+        if self.day.is_multiple_of(3) {
             self.apply_event(Event::Trader {
                 gives: Resource::Energy,
                 amount: rand::random_range(0..100),
             });
             applied = true;
         }
-        if self.day % 5 == 0 {
+        if self.day.is_multiple_of(5) {
             self.apply_event(Event::Meteor {
                 lost_ore: rand::random_range(0..100),
             });
@@ -187,7 +187,8 @@ impl Colony {
                 "Attempted to demolish a building in {} but there are {} buildings",
                 index,
                 self.buildings.len()
-            )
+            );
+            return;
         }
         self.buildings.remove(index);
     }
