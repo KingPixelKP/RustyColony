@@ -86,3 +86,80 @@ impl Map {
             .map(|(i, &t)| (i % self.width, i / self.width, t))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_bounds() {
+        let map = Map::new(10, 10);
+
+        for i in 0..10 {
+            for j in 0..10 {
+                assert!(map.in_bounds(i, j));
+            }
+        }
+
+        assert!(!map.in_bounds(100, 100));
+        assert!(!map.in_bounds(0, 100));
+        assert!(!map.in_bounds(100, 0));
+        assert!(!map.in_bounds(1000, 1000));
+    }
+
+    #[test]
+    fn idx() {
+        let map = Map::new(10, 10);
+
+        for i in 0..10 {
+            for j in 0..10 {
+                let idx = map.idx(i, j).expect("Expected in bounds");
+                assert_eq!(idx, j * 10 + i);
+            }
+        }
+
+        assert!(map.idx(100, 100).is_none());
+        assert!(map.idx(100, 0).is_none());
+        assert!(map.idx(0, 100).is_none());
+        assert!(map.idx(1000, 1000).is_none());
+    }
+
+    #[test]
+    fn get() {
+        let map = Map::new(10, 10);
+
+        for i in 0..10 {
+            for j in 0..10 {
+                map.get(i, j).expect("Expected in bounds");
+            }
+        }
+
+        assert!(map.get(100, 100).is_none());
+        assert!(map.get(100, 0).is_none());
+        assert!(map.get(0, 100).is_none());
+        assert!(map.get(1000, 1000).is_none());
+    }
+
+    #[test]
+    fn get_mut() {
+        let mut map = Map::new(10, 10);
+
+        for i in 0..10 {
+            for j in 0..10 {
+                map.get_mut(i, j).expect("Expected in bounds");
+            }
+        }
+
+        assert!(map.get_mut(100, 100).is_none());
+        assert!(map.get_mut(100, 0).is_none());
+        assert!(map.get_mut(0, 100).is_none());
+        assert!(map.get_mut(1000, 1000).is_none());
+    }
+
+    #[test]
+    fn tiles() {
+        let map = Map::new(10, 10);
+
+        assert_eq!(map.tiles().count(), 10 * 10);
+    }
+}
