@@ -1,12 +1,9 @@
-use std::usize;
-
 use macroquad::{
     color::{BLUE, Color, DARKGREEN, GRAY},
     rand,
-    ui::widgets::Group,
 };
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Tile {
     Ground,
     Water,
@@ -25,10 +22,9 @@ impl Tile {
 
 fn rand_tile() -> Tile {
     match rand::gen_range(0, 100) {
-        0..70 => Tile::Ground,
+        ..70 => Tile::Ground,
         70..90 => Tile::Water,
-        90..100 => Tile::Rock,
-        _ => Tile::Ground,
+        90.. => Tile::Rock,
     }
 }
 
@@ -41,15 +37,10 @@ pub struct Map {
 
 impl Map {
     pub fn new(width: usize, height: usize) -> Map {
-        let mut vec = Vec::new();
-        vec.reserve(width * height);
-
-        for _ in 0..width * height {
-            vec.push(rand_tile());
-        }
+        let map = (0..width * height).map(|_| rand_tile()).collect();
 
         Map {
-            map: vec,
+            map: map,
             width: width,
             height: height,
         }

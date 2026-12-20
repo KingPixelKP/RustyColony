@@ -13,8 +13,8 @@ const TILE_GAP: f32 = 1.0;
 
 const CURSOR_TILE_OUTLINE_THICKNESS: f32 = 3.0;
 
-const SLOW_CAMERA_SPEED: f32 = 4.0;
-const FAST_CAMERA_SPEED: f32 = 8.0;
+const SLOW_CAMERA_SPEED: f32 = 300.0;
+const FAST_CAMERA_SPEED: f32 = 600.0;
 
 fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
     let (fx, fy) = (cam.screen_to_world(mouse_position().into()) / TILE).into();
@@ -25,10 +25,7 @@ fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
 
     let (ux, uy) = (fx as usize, fy as usize);
 
-    match map.in_bounds(ux, uy) {
-        true => Some((ux, uy)),
-        false => None,
-    }
+    map.in_bounds(ux, uy).then_some((ux, uy))
 }
 
 #[macroquad::main("RustyColony")]
@@ -41,10 +38,11 @@ async fn main() {
     let mut target = vec2(0.0, 0.0);
 
     loop {
+        let delta_time = get_frame_time();
         let camera_speed_multiplier = match is_key_down(KeyCode::LeftShift) {
             false => SLOW_CAMERA_SPEED / zoom,
             true => FAST_CAMERA_SPEED / zoom,
-        };
+        } * delta_time;
         if is_key_down(KeyCode::W) {
             target += Vec2 {
                 x: 0.0,
@@ -70,11 +68,13 @@ async fn main() {
             };
         }
         let (_, wheel) = mouse_wheel();
-        if zoom + wheel * zoom * 0.1 > 0.0 {
-            //Multiply by zoom itself so that when zoom is small (far, and thus more sensitive) the steps remain equal
-            //0.1 is the step size
-            zoom += wheel * zoom * 0.1
+        //Multiply by zoom itself so that when zoom is small (far, and thus more sensitive) the steps remain equal
+        //0.1 is the step size
+        if wheel != 0.0 {
+            zoom += wheel.signum() * zoom * 0.1;
+            zoom = zoom.clamp(0.25, 4.0);
         }
+        
         let cam = Camera2D {
             target: target,
             zoom: vec2(2.0 * zoom / screen_width(), 2.0 * zoom / screen_height()),
@@ -92,7 +92,7 @@ async fn main() {
                 tile.color(),
             );
         }
-        mouse_tile(&cam, &map).map(|(x, y)| {
+        if let Some((x, y)) = mouse_tile(&cam, &map) {
             draw_rectangle_lines(
                 x as f32 * TILE,
                 y as f32 * TILE,
@@ -100,8 +100,8 @@ async fn main() {
                 TILE - TILE_GAP,
                 CURSOR_TILE_OUTLINE_THICKNESS,
                 WHITE,
-            )
-        });
+            );
+        }
         set_default_camera();
 
         draw_text("hello colony", 20.0, 40.0, 32.0, WHITE);
