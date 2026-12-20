@@ -11,8 +11,25 @@ use crate::map::Map;
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
 
+const CURSOR_TILE_OUTLINE_THICKNESS: f32 = 3.0;
+
 const SLOW_CAMERA_SPEED: f32 = 4.0;
 const FAST_CAMERA_SPEED: f32 = 8.0;
+
+fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
+    let (fx, fy) = (cam.screen_to_world(mouse_position().into()) / TILE).into();
+
+    if fx < 0.0 || fy < 0.0 {
+        return None;
+    }
+
+    let (ux, uy) = (fx as usize, fy as usize);
+
+    match map.in_bounds(ux, uy) {
+        true => Some((ux, uy)),
+        false => None,
+    }
+}
 
 #[macroquad::main("RustyColony")]
 async fn main() {
@@ -75,6 +92,16 @@ async fn main() {
                 tile.color(),
             );
         }
+        mouse_tile(&cam, &map).map(|(x, y)| {
+            draw_rectangle_lines(
+                x as f32 * TILE,
+                y as f32 * TILE,
+                TILE - TILE_GAP,
+                TILE - TILE_GAP,
+                CURSOR_TILE_OUTLINE_THICKNESS,
+                WHITE,
+            )
+        });
         set_default_camera();
 
         draw_text("hello colony", 20.0, 40.0, 32.0, WHITE);
