@@ -129,6 +129,23 @@ async fn main() {
                 CURSOR_TILE_OUTLINE_THICKNESS,
                 WHITE,
             );
+            if is_mouse_button_pressed(MouseButton::Left) {
+                match colony.build(
+                    &map,
+                    Building::new(
+                        format!("Building{}", rand::rand()),
+                        Resource::Energy,
+                        rand::gen_range(0, 100),
+                        (x, y),
+                    ),
+                ) {
+                    Ok(_) => println!("Built a building at x: {} y: {}", x, y),
+                    Err(err) => println!("Failed to build, reason: {:?}", err),
+                }
+            };
+            if is_mouse_button_pressed(MouseButton::Right) {
+                colony.demolish(x, y);
+            };
         }
         set_default_camera();
 

@@ -125,7 +125,7 @@ impl Colony {
         }
     }
 
-    // Takes the Building by value: the colony now OWNS it.
+    /// Takes the Building by value: the colony now OWNS it.
     pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
         match map
             .get(building.x(), building.y())
@@ -149,6 +149,7 @@ impl Colony {
         Ok(())
     }
 
+    /// Returns an iterator over the buildings in the Colony
     pub fn buildings(&self) -> impl Iterator<Item = &Building> {
         self.buildings.iter()
     }
@@ -229,16 +230,9 @@ impl Colony {
             .fold(0, |acc, x| acc + x.amount_per_day)
     }
 
-    fn demolish(&mut self, index: usize) {
-        if index >= self.buildings.len() {
-            eprintln!(
-                "Attempted to demolish a building in {} but there are {} buildings",
-                index,
-                self.buildings.len()
-            );
-            return;
-        }
-        self.buildings.remove(index);
+    /// Removes any building in `x`, `y`
+    pub fn demolish(&mut self, x: usize, y: usize) {
+        self.buildings.retain(|b| b.pos != (x, y));
     }
 
     fn feed_colonists(&mut self) {
@@ -263,7 +257,73 @@ impl Colony {
     }
 
     /// Returns the building that is at (`x`,`y`) or None if no such building exists
-    fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
+    pub fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
         self.buildings.iter().find(|&b| b.pos == (x, y))
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn builds_only_on_ground() {
+        let mut colony = Colony::new("Test");
+        let mut map = Map::new(10, 5);
+
+        *map.get_mut(2, 2).expect("No tile") = Tile::Rock;
+
+        colony
+            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .expect_err("Buildings can't be placed on rock");
+
+        *map.get_mut(2, 2).expect("No tile") = Tile::Water;
+        colony
+            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .expect_err("Buildings can't be placed on water");
+
+        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        colony
+            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .expect("Buildings can be placed on ground");
+
+        assert_eq!(colony.build_count(), 1);
+        assert_eq!(colony.buildings().count(), 1)
+    }
+
+    #[test]
+    fn build_at() {
+        let mut colony = Colony::new("Test");
+        let mut map = Map::new(10, 5);
+
+        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        colony
+            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .expect("Buildings can be placed on ground");
+
+        assert_eq!(
+            colony.build_at(2, 2).expect("Should have building").name,
+            "B1"
+        );
+
+        assert!(colony.build_at(3, 3).is_none());
+    }
+
+    #[test]
+    fn demolish() {
+        let mut colony = Colony::new("Test");
+        let mut map = Map::new(10, 5);
+
+        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        colony
+            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .expect("Buildings can be placed on ground");
+
+        assert_eq!(colony.build_count(), 1);
+
+        colony.demolish(2, 2);
+
+        assert_eq!(colony.build_count(), 0);
+        assert!(colony.build_at(2, 2).is_none());
     }
 }
