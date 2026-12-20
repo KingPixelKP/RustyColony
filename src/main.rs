@@ -139,7 +139,7 @@ async fn main() {
                         (x, y),
                     ),
                 ) {
-                    Ok(_) => println!("Built a building at x: {} y: {}", x, y),
+                    Ok(()) => println!("Built a building at x: {} y: {}", x, y),
                     Err(err) => println!("Failed to build, reason: {:?}", err),
                 }
             };

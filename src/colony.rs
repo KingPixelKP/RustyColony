@@ -110,7 +110,7 @@ pub struct Colony {
 #[derive(Debug)]
 pub enum BuildError {
     OutOfBounds,
-    BadTile(Tile),
+    BadTile { tile: Tile },
     Occupied,
 }
 
@@ -132,19 +132,13 @@ impl Colony {
             .ok_or(BuildError::OutOfBounds)?
         {
             Tile::Ground => (),
-            tile => return Err(BuildError::BadTile(tile)),
+            tile => return Err(BuildError::BadTile { tile }),
         }
 
         if self.build_at(building.x(), building.y()).is_some() {
             return Err(BuildError::Occupied);
         }
 
-        println!(
-            "Built a {} in x: {} y: {}",
-            building.name,
-            building.x(),
-            building.y()
-        );
         self.buildings.push(building);
         Ok(())
     }
@@ -231,8 +225,9 @@ impl Colony {
     }
 
     /// Removes any building in `x`, `y`
-    pub fn demolish(&mut self, x: usize, y: usize) {
-        self.buildings.retain(|b| b.pos != (x, y));
+    pub fn demolish(&mut self, x: usize, y: usize) -> Option<Building> {
+        let i = self.buildings.iter().position(|b| b.pos == (x, y))?;
+        Some(self.buildings.swap_remove(i))
     }
 
     fn feed_colonists(&mut self) {
@@ -258,7 +253,7 @@ impl Colony {
 
     /// Returns the building that is at (`x`,`y`) or None if no such building exists
     pub fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
-        self.buildings.iter().find(|&b| b.pos == (x, y))
+        self.buildings.iter().find(|b| b.pos == (x, y))
     }
 }
 
@@ -321,7 +316,11 @@ mod test {
 
         assert_eq!(colony.build_count(), 1);
 
-        colony.demolish(2, 2);
+        let b = colony
+            .demolish(2, 2)
+            .expect("This should return the building");
+
+        assert_eq!(b.name, "B1");
 
         assert_eq!(colony.build_count(), 0);
         assert!(colony.build_at(2, 2).is_none());
