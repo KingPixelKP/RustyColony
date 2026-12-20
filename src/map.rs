@@ -93,10 +93,10 @@ mod tests {
 
     #[test]
     fn in_bounds() {
-        let map = Map::new(10, 10);
+        let map = Map::new(10, 5);
 
         for i in 0..10 {
-            for j in 0..10 {
+            for j in 0..5 {
                 assert!(map.in_bounds(i, j));
             }
         }
@@ -109,10 +109,10 @@ mod tests {
 
     #[test]
     fn idx() {
-        let map = Map::new(10, 10);
+        let map = Map::new(10, 5);
 
         for i in 0..10 {
-            for j in 0..10 {
+            for j in 0..5 {
                 let idx = map.idx(i, j).expect("Expected in bounds");
                 assert_eq!(idx, j * 10 + i);
             }
@@ -126,10 +126,10 @@ mod tests {
 
     #[test]
     fn get() {
-        let map = Map::new(10, 10);
+        let map = Map::new(10, 5);
 
         for i in 0..10 {
-            for j in 0..10 {
+            for j in 0..5 {
                 map.get(i, j).expect("Expected in bounds");
             }
         }
@@ -142,10 +142,10 @@ mod tests {
 
     #[test]
     fn get_mut() {
-        let mut map = Map::new(10, 10);
+        let mut map = Map::new(10, 5);
 
         for i in 0..10 {
-            for j in 0..10 {
+            for j in 0..5 {
                 map.get_mut(i, j).expect("Expected in bounds");
             }
         }
@@ -158,8 +158,8 @@ mod tests {
 
     #[test]
     fn tiles() {
-        let map = Map::new(10, 10);
+        let map = Map::new(10, 5);
 
-        assert_eq!(map.tiles().count(), 10 * 10);
+        assert_eq!(map.tiles().count(), 10 * 5);
     }
 }
