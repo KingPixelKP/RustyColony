@@ -6,10 +6,11 @@ use colony::{Colony, Resource};
 
 use macroquad::prelude::*;
 
-use crate::map::Map;
+use crate::{colony::Building, map::Map};
 
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
+const BUILDING_SIZE: f32 = 20.0;
 
 const CURSOR_TILE_OUTLINE_THICKNESS: f32 = 3.0;
 
@@ -33,6 +34,7 @@ async fn main() {
     rand::srand(macroquad::miniquad::date::now() as u64);
 
     let map = Map::new(100, 100);
+    let mut colony = Colony::new("New Colony 1");
 
     let mut zoom = 1.0;
     let mut target = vec2(0.0, 0.0);
@@ -74,12 +76,29 @@ async fn main() {
             zoom += wheel.signum() * zoom * 0.1;
             zoom = zoom.clamp(0.25, 4.0);
         }
-        
+
         let cam = Camera2D {
             target: target,
             zoom: vec2(2.0 * zoom / screen_width(), 2.0 * zoom / screen_height()),
             ..Default::default()
         };
+
+        if is_mouse_button_pressed(MouseButton::Left) {
+            if let Some(pos) = mouse_tile(&cam, &map) {
+                match colony.build(
+                    &map,
+                    Building::new(
+                        format!("Building{}", rand::rand()),
+                        Resource::Energy,
+                        rand::gen_range(0, 100),
+                        pos,
+                    ),
+                ) {
+                    Ok(_) => println!("Built a building at x: {} y: {}", pos.0, pos.1),
+                    Err(err) => println!("Failed to build, reason: {:?}", err),
+                }
+            };
+        }
 
         clear_background(BLACK);
         set_camera(&cam);
@@ -90,6 +109,15 @@ async fn main() {
                 TILE - TILE_GAP,
                 TILE - TILE_GAP,
                 tile.color(),
+            );
+        }
+        for b in colony.buildings() {
+            draw_rectangle(
+                b.x() as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                b.y() as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                BUILDING_SIZE - TILE_GAP,
+                BUILDING_SIZE - TILE_GAP,
+                PURPLE,
             );
         }
         if let Some((x, y)) = mouse_tile(&cam, &map) {

@@ -2,6 +2,8 @@
 
 use macroquad::prelude::*;
 
+use crate::map::{self, Map, Tile};
+
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
 const FOOD_EATEN_PER_DAY: u32 = 1;
@@ -28,16 +30,31 @@ pub struct Building {
     name: String,
     produces: Resource,
     amount_per_day: u32,
+    pos: (usize, usize),
 }
 
 impl Building {
     // An "associated function" (like a constructor). Called as Building::new(...).
-    fn new(name: &str, produces: Resource, amount_per_day: u32) -> Building {
+    pub fn new(
+        name: impl Into<String>,
+        produces: Resource,
+        amount_per_day: u32,
+        pos: (usize, usize),
+    ) -> Building {
         Building {
-            name: name.to_string(),
+            name: name.into(),
             produces,
             amount_per_day,
+            pos: pos,
         }
+    }
+
+    pub fn x(&self) -> usize {
+        self.pos.0
+    }
+
+    pub fn y(&self) -> usize {
+        self.pos.1
     }
 }
 
@@ -90,8 +107,15 @@ pub struct Colony {
     population: u32,
 }
 
+#[derive(Debug)]
+pub enum BuildError {
+    OutOfBounds,
+    BadTile(Tile),
+    Occupied,
+}
+
 impl Colony {
-    fn new(name: &str) -> Colony {
+    pub fn new(name: &str) -> Colony {
         Colony {
             name: name.to_string(),
             day: 0,
@@ -102,9 +126,31 @@ impl Colony {
     }
 
     // Takes the Building by value: the colony now OWNS it.
-    fn build(&mut self, building: Building) {
-        println!("Built a {}", building.name);
+    pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
+        match map
+            .get(building.x(), building.y())
+            .ok_or(BuildError::OutOfBounds)?
+        {
+            Tile::Ground => (),
+            tile => return Err(BuildError::BadTile(tile)),
+        }
+
+        if self.build_at(building.x(), building.y()).is_some() {
+            return Err(BuildError::Occupied);
+        }
+
+        println!(
+            "Built a {} in x: {} y: {}",
+            building.name,
+            building.x(),
+            building.y()
+        );
         self.buildings.push(building);
+        Ok(())
+    }
+
+    pub fn buildings(&self) -> impl Iterator<Item = &Building> {
+        self.buildings.iter()
     }
 
     // One day passes: every building produces its resource.
@@ -214,5 +260,10 @@ impl Colony {
 
         self.stock.remove(Resource::Food, food_eat_today);
         self.stock.remove(Resource::Water, water_drink_today);
+    }
+
+    /// Returns the building that is at (`x`,`y`) or None if no such building exists
+    fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
+        self.buildings.iter().find(|&b| b.pos == (x, y))
     }
 }
