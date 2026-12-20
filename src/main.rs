@@ -1,6 +1,5 @@
 mod colony;
 mod map;
-use std::ops::Add;
 
 use colony::{Colony, Resource};
 

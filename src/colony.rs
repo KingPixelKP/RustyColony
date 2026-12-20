@@ -2,7 +2,7 @@
 
 use macroquad::prelude::*;
 
-use crate::map::{self, Map, Tile};
+use crate::map::{Map, Tile};
 
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
