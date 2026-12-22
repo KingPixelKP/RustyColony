@@ -7,7 +7,7 @@ use macroquad::prelude::*;
 
 use crate::{
     colony::Building,
-    map::{Map, Tile, TilePos},
+    map::{Map, TilePos},
 };
 
 const TILE: f32 = 32.0;
@@ -29,16 +29,27 @@ const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
 
 const TEXT_LEFT_PAD: f32 = 20.0;
 
-fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<TilePos> {
-    let (fx, fy) = (cam.screen_to_world(mouse_position().into()) / TILE).into();
+fn tile_to_world(pos: &TilePos) -> Vec2 {
+    Vec2 {
+        x: pos.x as f32 * TILE,
+        y: pos.y as f32 * TILE,
+    }
+}
 
-    if fx < 0.0 || fy < 0.0 {
+fn worl_to_tile(vec: &Vec2) -> Option<TilePos> {
+    if vec.x < 0.0 || vec.y < 0.0 {
         return None;
     }
 
-    let (ux, uy) = (fx as usize, fy as usize);
+    let (fx, fy) = (vec.x / TILE, vec.y / TILE).into();
 
-    map.in_bounds(ux, uy).then_some(TilePos { x: ux, y: uy })
+    Some((fx as usize, fy as usize).into())
+}
+
+fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<TilePos> {
+    let pos = worl_to_tile(&cam.screen_to_world(mouse_position().into()))?;
+
+    map.in_bounds(pos).then_some(pos)
 }
 
 fn draw_colony_info(colony: &Colony) {

@@ -34,6 +34,15 @@ pub struct TilePos {
     pub y: usize,
 }
 
+impl From<(usize, usize)> for TilePos {
+    fn from(value: (usize, usize)) -> Self {
+        TilePos {
+            x: value.0,
+            y: value.1,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Map {
     map: Vec<Tile>,
@@ -52,15 +61,19 @@ impl Map {
         }
     }
 
-    pub fn in_bounds(&self, x: usize, y: usize) -> bool {
+    pub fn in_bounds_tup(&self, x: usize, y: usize) -> bool {
         if y >= self.height || x >= self.width {
             return false;
         }
         true
     }
 
+    pub fn in_bounds(&self, pos : TilePos) -> bool {
+        self.in_bounds_tup(pos.x, pos.y)
+    }
+
     pub fn idx(&self, x: usize, y: usize) -> Option<usize> {
-        if !self.in_bounds(x, y) {
+        if !self.in_bounds_tup(x, y) {
             return None;
         }
         Some(y * self.width + x)
@@ -103,14 +116,14 @@ mod tests {
 
         for i in 0..10 {
             for j in 0..5 {
-                assert!(map.in_bounds(i, j));
+                assert!(map.in_bounds_tup(i, j));
             }
         }
 
-        assert!(!map.in_bounds(100, 100));
-        assert!(!map.in_bounds(0, 100));
-        assert!(!map.in_bounds(100, 0));
-        assert!(!map.in_bounds(1000, 1000));
+        assert!(!map.in_bounds_tup(100, 100));
+        assert!(!map.in_bounds_tup(0, 100));
+        assert!(!map.in_bounds_tup(100, 0));
+        assert!(!map.in_bounds_tup(1000, 1000));
     }
 
     #[test]
@@ -168,5 +181,29 @@ mod tests {
         let map = Map::new(10, 5);
 
         assert_eq!(map.tiles().count(), 10 * 5);
+    }
+
+    #[test]
+    fn tile_pos_from() {
+        {
+            let p: (usize, usize) = (0, 0);
+            let pos: TilePos = p.into();
+            assert_eq!(pos, TilePos { x: 0, y: 0 })
+        }
+        {
+            let p: (usize, usize) = (0, 123);
+            let pos: TilePos = p.into();
+            assert_eq!(pos, TilePos { x: 0, y: 123 })
+        }
+        {
+            let p: (usize, usize) = (123, 123);
+            let pos: TilePos = p.into();
+            assert_eq!(pos, TilePos { x: 123, y: 123 })
+        }
+        {
+            let p: (usize, usize) = (123, 222);
+            let pos: TilePos = p.into();
+            assert_eq!(pos, TilePos { x: 123, y: 222 })
+        }
     }
 }
