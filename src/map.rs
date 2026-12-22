@@ -28,6 +28,12 @@ fn rand_tile() -> Tile {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TilePos {
+    pub x: usize,
+    pub y: usize,
+}
+
 #[derive(Debug)]
 pub struct Map {
     map: Vec<Tile>,
@@ -60,21 +66,30 @@ impl Map {
         Some(y * self.width + x)
     }
 
-    pub fn get(&self, x: usize, y: usize) -> Option<Tile> {
-        self.idx(x, y).map(|i| self.map[i])
+    pub fn idx_pos(&self, pos: TilePos) -> Option<usize> {
+        self.idx(pos.x, pos.y)
     }
 
-    pub fn get_mut(&mut self, x: usize, y: usize) -> Option<&mut Tile> {
+    pub fn get(&self, pos: TilePos) -> Option<Tile> {
+        self.idx_pos(pos).map(|i| self.map[i])
+    }
+
+    pub fn get_mut(&mut self, pos: TilePos) -> Option<&mut Tile> {
         // let i = self.idx(x, y)?;
         // Some(&mut self.map[i])
-        self.idx(x, y).map(|i| &mut self.map[i])
+        self.idx_pos(pos).map(|i| &mut self.map[i])
     }
 
-    pub fn tiles(&self) -> impl Iterator<Item = (usize, usize, Tile)> {
-        self.map
-            .iter()
-            .enumerate()
-            .map(|(i, &t)| (i % self.width, i / self.width, t))
+    pub fn tiles(&self) -> impl Iterator<Item = (TilePos, Tile)> {
+        self.map.iter().enumerate().map(|(i, &t)| {
+            (
+                TilePos {
+                    x: i % self.width,
+                    y: i / self.width,
+                },
+                t,
+            )
+        })
     }
 }
 
@@ -121,14 +136,14 @@ mod tests {
 
         for i in 0..10 {
             for j in 0..5 {
-                map.get(i, j).expect("Expected in bounds");
+                map.get(TilePos { x: i, y: j }).expect("Expected in bounds");
             }
         }
 
-        assert!(map.get(100, 100).is_none());
-        assert!(map.get(100, 0).is_none());
-        assert!(map.get(0, 100).is_none());
-        assert!(map.get(1000, 1000).is_none());
+        assert!(map.get(TilePos { x: 100, y: 100 }).is_none());
+        assert!(map.get(TilePos { x: 100, y: 0 }).is_none());
+        assert!(map.get(TilePos { x: 0, y: 100 }).is_none());
+        assert!(map.get(TilePos { x: 1000, y: 1000 }).is_none());
     }
 
     #[test]
@@ -137,14 +152,15 @@ mod tests {
 
         for i in 0..10 {
             for j in 0..5 {
-                map.get_mut(i, j).expect("Expected in bounds");
+                map.get_mut(TilePos { x: i, y: j })
+                    .expect("Expected in bounds");
             }
         }
 
-        assert!(map.get_mut(100, 100).is_none());
-        assert!(map.get_mut(100, 0).is_none());
-        assert!(map.get_mut(0, 100).is_none());
-        assert!(map.get_mut(1000, 1000).is_none());
+        assert!(map.get_mut(TilePos { x: 100, y: 100 }).is_none());
+        assert!(map.get_mut(TilePos { x: 100, y: 0 }).is_none());
+        assert!(map.get_mut(TilePos { x: 0, y: 100 }).is_none());
+        assert!(map.get_mut(TilePos { x: 1000, y: 1000 }).is_none());
     }
 
     #[test]

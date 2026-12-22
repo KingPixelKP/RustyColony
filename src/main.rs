@@ -5,7 +5,10 @@ use colony::{Colony, Resource};
 
 use macroquad::prelude::*;
 
-use crate::{colony::Building, map::Map};
+use crate::{
+    colony::Building,
+    map::{Map, Tile, TilePos},
+};
 
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
@@ -26,7 +29,7 @@ const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
 
 const TEXT_LEFT_PAD: f32 = 20.0;
 
-fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
+fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<TilePos> {
     let (fx, fy) = (cam.screen_to_world(mouse_position().into()) / TILE).into();
 
     if fx < 0.0 || fy < 0.0 {
@@ -35,7 +38,7 @@ fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
 
     let (ux, uy) = (fx as usize, fy as usize);
 
-    map.in_bounds(ux, uy).then_some((ux, uy))
+    map.in_bounds(ux, uy).then_some(TilePos { x: ux, y: uy })
 }
 
 fn draw_colony_info(colony: &Colony) {
@@ -122,10 +125,10 @@ async fn main() {
 
         clear_background(BLACK);
         set_camera(&cam);
-        for (x, y, tile) in map.tiles() {
+        for (pos, tile) in map.tiles() {
             draw_rectangle(
-                x as f32 * TILE,
-                y as f32 * TILE,
+                pos.x as f32 * TILE,
+                pos.y as f32 * TILE,
                 TILE - TILE_GAP,
                 TILE - TILE_GAP,
                 tile.color(),
@@ -133,17 +136,17 @@ async fn main() {
         }
         for b in colony.buildings() {
             draw_rectangle(
-                b.x() as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
-                b.y() as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                b.pos().x as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                b.pos().y as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
                 BUILDING_SIZE - TILE_GAP,
                 BUILDING_SIZE - TILE_GAP,
                 PURPLE,
             );
         }
-        if let Some((x, y)) = mouse_tile(&cam, &map) {
+        if let Some(pos) = mouse_tile(&cam, &map) {
             draw_rectangle_lines(
-                x as f32 * TILE,
-                y as f32 * TILE,
+                pos.x as f32 * TILE,
+                pos.y as f32 * TILE,
                 TILE - TILE_GAP,
                 TILE - TILE_GAP,
                 CURSOR_TILE_OUTLINE_THICKNESS,
@@ -156,15 +159,15 @@ async fn main() {
                         format!("Building{}", rand::rand()),
                         Resource::Energy,
                         rand::gen_range(0, 100),
-                        (x, y),
+                        pos,
                     ),
                 ) {
-                    Ok(()) => println!("Built a building at x: {} y: {}", x, y),
-                    Err(err) => println!("Failed to build, reason: {:?}", err),
+                    Ok(()) => println!("Built a building at {:?}", pos),
+                    Err(err) => println!("Failed to build at {:?}, reason: {:?}", pos, err),
                 }
             };
             if is_mouse_button_pressed(MouseButton::Right) {
-                colony.demolish(x, y);
+                colony.demolish(pos);
             };
         }
         set_default_camera();

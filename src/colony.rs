@@ -1,9 +1,8 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-
 use macroquad::prelude::*;
 
-use crate::map::{Map, Tile};
+use crate::map::{Map, Tile, TilePos};
 
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
@@ -38,7 +37,7 @@ pub struct Building {
     name: String,
     produces: Resource,
     amount_per_day: u32,
-    pos: (usize, usize),
+    pos: TilePos,
 }
 
 impl Building {
@@ -47,7 +46,7 @@ impl Building {
         name: impl Into<String>,
         produces: Resource,
         amount_per_day: u32,
-        pos: (usize, usize),
+        pos: TilePos,
     ) -> Building {
         Building {
             name: name.into(),
@@ -57,12 +56,8 @@ impl Building {
         }
     }
 
-    pub fn x(&self) -> usize {
-        self.pos.0
-    }
-
-    pub fn y(&self) -> usize {
-        self.pos.1
+    pub fn pos(&self) -> TilePos {
+        self.pos
     }
 }
 
@@ -76,14 +71,19 @@ pub struct Stockpile {
 }
 
 impl Stockpile {
+    /// Returns the `Stockpile` attribute for the desired `Resource`
+    fn slot(&mut self, resource: Resource) -> &mut u32 {
+        match resource {
+            Resource::Food => &mut self.food,
+            Resource::Water => &mut self.water,
+            Resource::Ore => &mut self.ore,
+            Resource::Energy => &mut self.energy,
+        }
+    }
+
     // &mut self: this method is allowed to CHANGE the stockpile.
     fn add(&mut self, resource: Resource, amount: u32) {
-        match resource {
-            Resource::Food => self.food += amount,
-            Resource::Water => self.water += amount,
-            Resource::Ore => self.ore += amount,
-            Resource::Energy => self.energy += amount,
-        }
+        *self.slot(resource) += amount;
     }
 
     // &self: this method only READS the stockpile.
@@ -96,13 +96,10 @@ impl Stockpile {
         }
     }
 
+    /// Remove `amount` from `resource`
     fn remove(&mut self, resource: Resource, amount: u32) {
-        match resource {
-            Resource::Energy => self.energy = self.energy.saturating_sub(amount),
-            Resource::Food => self.food = self.food.saturating_sub(amount),
-            Resource::Ore => self.ore = self.ore.saturating_sub(amount),
-            Resource::Water => self.water = self.water.saturating_sub(amount),
-        }
+        let s = self.slot(resource);
+        *s = s.saturating_sub(amount);
     }
 }
 
@@ -135,15 +132,12 @@ impl Colony {
 
     /// Takes the Building by value: the colony now OWNS it.
     pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
-        match map
-            .get(building.x(), building.y())
-            .ok_or(BuildError::OutOfBounds)?
-        {
+        match map.get(building.pos).ok_or(BuildError::OutOfBounds)? {
             Tile::Ground => (),
             tile => return Err(BuildError::BadTile { tile }),
         }
 
-        if self.build_at(building.x(), building.y()).is_some() {
+        if self.build_at(building.pos).is_some() {
             return Err(BuildError::Occupied);
         }
 
@@ -214,9 +208,9 @@ impl Colony {
             .fold(0, |acc, x| acc + x.amount_per_day)
     }
 
-    /// Removes any building in `x`, `y`
-    pub fn demolish(&mut self, x: usize, y: usize) -> Option<Building> {
-        let i = self.buildings.iter().position(|b| b.pos == (x, y))?;
+    /// Removes any building in `pos`
+    pub fn demolish(&mut self, pos: TilePos) -> Option<Building> {
+        let i = self.buildings.iter().position(|b| b.pos == pos)?;
         Some(self.buildings.swap_remove(i))
     }
 
@@ -242,8 +236,8 @@ impl Colony {
     }
 
     /// Returns the building that is at (`x`,`y`) or None if no such building exists
-    pub fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
-        self.buildings.iter().find(|b| b.pos == (x, y))
+    pub fn build_at(&self, pos: TilePos) -> Option<&Building> {
+        self.buildings.iter().find(|b| b.pos == pos)
     }
 
     /// Returns an iterator of `Resource`s mapped to their stock
@@ -271,21 +265,30 @@ mod test {
         let mut colony = Colony::new("Test");
         let mut map = Map::new(10, 5);
 
-        *map.get_mut(2, 2).expect("No tile") = Tile::Rock;
+        *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Rock;
         assert!(matches!(
-            colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
+            colony.build(
+                &map,
+                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 })
+            ),
             Err(BuildError::BadTile { tile: Tile::Rock })
         ));
 
-        *map.get_mut(2, 2).expect("No tile") = Tile::Water;
+        *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Water;
         assert!(matches!(
-            colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
+            colony.build(
+                &map,
+                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 })
+            ),
             Err(BuildError::BadTile { tile: Tile::Water })
         ));
 
-        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .build(
+                &map,
+                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
+            )
             .expect("Buildings can be placed on ground");
 
         assert_eq!(colony.build_count(), 1);
@@ -297,17 +300,23 @@ mod test {
         let mut colony = Colony::new("Test");
         let mut map = Map::new(10, 5);
 
-        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .build(
+                &map,
+                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
+            )
             .expect("Buildings can be placed on ground");
 
         assert_eq!(
-            colony.build_at(2, 2).expect("Should have building").name,
+            colony
+                .build_at(TilePos { x: 2, y: 2 })
+                .expect("Should have building")
+                .name,
             "B1"
         );
 
-        assert!(colony.build_at(3, 3).is_none());
+        assert!(colony.build_at(TilePos { x: 3, y: 3 }).is_none());
     }
 
     #[test]
@@ -315,22 +324,25 @@ mod test {
         let mut colony = Colony::new("Test");
         let mut map = Map::new(10, 5);
 
-        *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
+        *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
+            .build(
+                &map,
+                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
+            )
             .expect("Buildings can be placed on ground");
 
         assert_eq!(colony.build_count(), 1);
 
         let b = colony
-            .demolish(2, 2)
+            .demolish(TilePos { x: 2, y: 2 })
             .expect("This should return the building");
 
         assert_eq!(b.name, "B1");
 
         assert_eq!(colony.build_count(), 0);
-        assert!(colony.build_at(2, 2).is_none());
+        assert!(colony.build_at(TilePos { x: 2, y: 2 }).is_none());
 
-        assert!(colony.demolish(2, 2).is_none());
+        assert!(colony.demolish(TilePos { x: 2, y: 2 }).is_none());
     }
 }
