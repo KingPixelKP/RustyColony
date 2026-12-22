@@ -1,6 +1,6 @@
 use crate::{colony::Resource, map::Tile};
 
-pub trait BuildKind {
+pub trait BuildKind: std::fmt::Debug {
     /// Returns the name of this building
     fn name(&self) -> &'static str;
     /// Returns an array of the resources needed to build this building and in which amount
@@ -19,6 +19,7 @@ pub trait BuildKind {
     }
 }
 
+#[derive(Debug)]
 pub struct Farm;
 
 impl BuildKind for Farm {
@@ -43,6 +44,7 @@ impl BuildKind for Farm {
     }
 }
 
+#[derive(Debug)]
 pub struct WaterPump;
 
 impl BuildKind for WaterPump {
@@ -67,6 +69,7 @@ impl BuildKind for WaterPump {
     }
 }
 
+#[derive(Debug)]
 pub struct OreMine;
 
 impl BuildKind for OreMine {
@@ -95,6 +98,7 @@ impl BuildKind for OreMine {
     }
 }
 
+#[derive(Debug)]
 pub struct SolarPanel;
 
 impl BuildKind for SolarPanel {
