@@ -1,9 +1,9 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-use macroquad::{prelude::*, rand::ChooseRandom};
+use macroquad::prelude::*;
 
 use crate::{
-    building::{self, BuildKind},
+    building::BuildKind,
     map::{Map, Tile, TilePos},
 };
 
@@ -53,12 +53,23 @@ impl Building {
 }
 
 // How much of each resource the colony has stored.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Stockpile {
     food: u32,
     water: u32,
     ore: u32,
     energy: u32,
+}
+
+impl Default for Stockpile {
+    fn default() -> Self {
+        Self {
+            food: 50,
+            water: 50,
+            ore: 50,
+            energy: 50,
+        }
+    }
 }
 
 impl Stockpile {
@@ -108,7 +119,7 @@ pub enum BuildError {
     OutOfBounds,
     BadTile { tile: Tile },
     Occupied,
-    InsufficientResources,
+    InsufficientResources { missing: Vec<(Resource, u32)> },
 }
 
 impl Colony {
@@ -129,10 +140,17 @@ impl Colony {
             tile => return Err(BuildError::BadTile { tile }),
         }
 
-        for (r, a) in building.kind.cost() {
-            if self.stock.get(*r) < *a {
-                return Err(BuildError::InsufficientResources);
-            }
+        let missing: Vec<(Resource, u32)> = building
+            .kind
+            .cost()
+            .iter()
+            .filter_map(|(resource, needed)| {
+                let deficit = needed.saturating_sub(self.stock.get(*resource));
+                (deficit > 0).then_some((*resource, deficit))
+            })
+            .collect();
+        if !missing.is_empty() {
+            return Err(BuildError::InsufficientResources { missing });
         }
         for (r, a) in building.kind.cost() {
             self.stock.remove(*r, *a);
@@ -369,7 +387,7 @@ mod tests {
 
         assert!(matches!(
             colony.build(&map, Building::new(&TestHut, (2, 2).into())),
-            Err(BuildError::InsufficientResources)
+            Err(BuildError::InsufficientResources { missing: _ })
         ));
 
         add_building_cost(&mut colony, &TestHut);
