@@ -156,7 +156,7 @@ impl Colony {
     }
 
     // One day passes: every building produces its resource.
-    fn tick(&mut self) {
+    pub fn tick(&mut self) {
         self.day += 1;
         for building in &self.buildings {
             self.stock.add(building.produces, building.amount_per_day);

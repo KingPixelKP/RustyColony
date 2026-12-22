@@ -37,9 +37,15 @@ async fn main() {
 
     let mut zoom = 1.0;
     let mut target = vec2(0.0, 0.0);
+    let mut timer = 0.0;
 
     loop {
         let delta_time = get_frame_time();
+        timer += delta_time;
+        while timer >= 1.0 {
+            timer -= 1.0;
+            colony.tick();
+        }
         let camera_speed_multiplier = match is_key_down(KeyCode::LeftShift) {
             false => SLOW_CAMERA_SPEED / zoom,
             true => FAST_CAMERA_SPEED / zoom,
