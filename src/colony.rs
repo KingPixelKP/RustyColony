@@ -186,13 +186,6 @@ impl Colony {
     }
 
     pub fn report(&self) {
-        println!(
-            "--- {} | day {} | pop {} | {} buildings ---",
-            self.name,
-            self.day,
-            self.population,
-            self.build_count()
-        );
         draw_text(
             &format!(
                 "--- {} | day {} | pop {} | {} buildings ---",
@@ -207,7 +200,6 @@ impl Colony {
             WHITE,
         );
         for (i, resource) in RESOURCES.into_iter().enumerate() {
-            println!("{:?}: {}", resource, self.stock.get(resource));
             draw_text(
                 &format!("{:?}: {}", resource, self.stock.get(resource)),
                 20.0,
@@ -289,16 +281,16 @@ mod test {
         let mut map = Map::new(10, 5);
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Rock;
-        matches!(
+        assert!(matches!(
             colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
             Err(BuildError::BadTile { tile: Tile::Rock })
-        );
+        ));
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Water;
-        matches!(
+        assert!(matches!(
             colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
             Err(BuildError::BadTile { tile: Tile::Water })
-        );
+        ));
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
         colony
