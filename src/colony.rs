@@ -187,31 +187,6 @@ impl Colony {
         self.buildings.len()
     }
 
-    pub fn report(&self) {
-        draw_text(
-            &format!(
-                "--- {} | day {} | pop {} | {} buildings ---",
-                self.name,
-                self.day,
-                self.population,
-                self.build_count()
-            ),
-            20.0,
-            15.0 * 2.0,
-            22.0,
-            WHITE,
-        );
-        for (i, resource) in RESOURCES.into_iter().enumerate() {
-            draw_text(
-                &format!("{:?}: {}", resource, self.stock.get(resource)),
-                20.0,
-                i as f32 * 15.0 + 15.0 * 4.0,
-                22.0,
-                WHITE,
-            );
-        }
-    }
-
     fn apply_event(&mut self, event: Event) {
         match event {
             Event::Meteor { lost_ore } => {
