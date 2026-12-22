@@ -2,7 +2,7 @@ mod building;
 mod colony;
 mod map;
 
-use colony::{Colony, Resource};
+use colony::Colony;
 
 use macroquad::prelude::*;
 

@@ -1,4 +1,3 @@
-use macroquad::prelude::rand;
 
 use crate::{
     colony::Resource,
@@ -19,7 +18,7 @@ pub trait BuildKind: std::fmt::Debug {
                 return *am;
             }
         }
-        return 0;
+        0
     }
     /// Returns an array of the resources this building consumes per day and in which amount
     fn input(&self) -> &'static [(Resource, u32)];
@@ -30,7 +29,7 @@ pub trait BuildKind: std::fmt::Debug {
                 return *am;
             }
         }
-        return 0;
+        0
     }
     /// Returns the number of days this building takes to build
     fn build_days(&self) -> u32 {
