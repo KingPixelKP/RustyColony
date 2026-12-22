@@ -92,9 +92,10 @@ async fn main() {
             timer -= DAY_DURATION_SECONDS;
             colony.tick();
         }
-        let camera_speed_multiplier = match is_key_down(KeyCode::LeftShift) {
-            false => SLOW_CAMERA_SPEED / zoom,
-            true => FAST_CAMERA_SPEED / zoom,
+        let camera_speed_multiplier = if is_key_down(KeyCode::LeftShift) {
+            FAST_CAMERA_SPEED / zoom
+        } else {
+            SLOW_CAMERA_SPEED / zoom
         } * delta_time;
         if is_key_down(KeyCode::W) {
             target += Vec2 {

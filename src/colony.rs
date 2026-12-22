@@ -222,13 +222,13 @@ impl Colony {
             println!(
                 "Warning: Not enough food, missing {}",
                 food_eat_today - self.stock.food
-            )
+            );
         }
         if self.stock.water < water_drink_today {
             println!(
                 "Warning: Not enough water, missing {}",
                 water_drink_today - self.stock.water
-            )
+            );
         }
 
         self.stock.remove(Resource::Food, food_eat_today);
