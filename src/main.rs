@@ -41,7 +41,7 @@ fn worl_to_tile(vec: &Vec2) -> Option<TilePos> {
         return None;
     }
 
-    let (fx, fy) = (vec.x / TILE, vec.y / TILE).into();
+    let (fx, fy) = (vec.x / TILE, vec.y / TILE);
 
     Some((fx as usize, fy as usize).into())
 }
@@ -54,7 +54,7 @@ fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<TilePos> {
 
 fn draw_colony_info(colony: &Colony) {
     draw_text(
-        &format!("{}", colony),
+        format!("{}", colony),
         TEXT_LEFT_PAD,
         LINE_HEIGHT * COLONY_INFO_LINE,
         FONT_SIZE,
@@ -65,7 +65,7 @@ fn draw_colony_info(colony: &Colony) {
 fn draw_colony_stock(colony: &Colony) {
     for (i, (resource, stock)) in colony.stock().enumerate() {
         draw_text(
-            &format!("{:?}: {}", resource, stock),
+            format!("{:?}: {}", resource, stock),
             TEXT_LEFT_PAD,
             i as f32 * LINE_HEIGHT + LINE_HEIGHT * COLONY_STOCK_LINE_START,
             FONT_SIZE,
@@ -129,7 +129,7 @@ async fn main() {
         }
 
         let cam = Camera2D {
-            target: target,
+            target,
             zoom: vec2(2.0 * zoom / screen_width(), 2.0 * zoom / screen_height()),
             ..Default::default()
         };

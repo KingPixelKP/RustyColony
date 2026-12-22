@@ -52,7 +52,7 @@ impl Building {
             name: name.into(),
             produces,
             amount_per_day,
-            pos: pos,
+            pos,
         }
     }
 

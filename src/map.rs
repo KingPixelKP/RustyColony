@@ -55,9 +55,9 @@ impl Map {
         let map = (0..width * height).map(|_| rand_tile()).collect();
 
         Map {
-            map: map,
-            width: width,
-            height: height,
+            map,
+            width,
+            height,
         }
     }
 
