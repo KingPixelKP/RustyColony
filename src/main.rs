@@ -24,7 +24,7 @@ const FAST_CAMERA_SPEED: f32 = 600.0;
 const FONT_SIZE: f32 = 22.0;
 const LINE_HEIGHT: f32 = FONT_SIZE + 1.0;
 
-const DAY_DURATION_SECONDS: f32 = 10.0;
+const DAY_DURATION_SECONDS: f32 = 1.0;
 
 const COLONY_INFO_LINE: f32 = 1.0;
 const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
@@ -168,7 +168,7 @@ async fn main() {
             );
             if is_mouse_button_pressed(MouseButton::Left) {
                 match colony.build(&map, Building::new(&OreMine, pos)) {
-                    Ok(()) => println!("Built a building at {:?}", pos),
+                    Ok(()) => println!("Built a {:?} at {:?}", OreMine, pos),
                     Err(err) => println!("Failed to build at {:?}, reason: {:?}", pos, err),
                 }
             };

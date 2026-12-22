@@ -1,6 +1,6 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-use macroquad::prelude::*;
+use macroquad::{prelude::*, rand::ChooseRandom};
 
 use crate::{
     building::{self, BuildKind},
@@ -163,14 +163,14 @@ impl Colony {
         self.feed_colonists();
         if self.day.is_multiple_of(3) {
             self.apply_event(Event::Trader {
-                gives: Resource::Energy,
+                gives: RESOURCES[rand::gen_range(0, RESOURCES.len())],
                 amount: rand::gen_range(0, 100),
             });
             applied = true;
         }
         if self.day.is_multiple_of(5) {
             self.apply_event(Event::Meteor {
-                lost_ore: rand::gen_range(0, 100),
+                lost_ore: rand::gen_range(0, 10),
             });
             applied = true;
         }

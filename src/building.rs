@@ -35,6 +35,7 @@ pub trait BuildKind: std::fmt::Debug {
     fn can_build_on(&self, tile: Tile) -> bool {
         tile == Tile::Ground
     }
+    // TODO: Add a refund function that by default returns cost * some factor
 }
 
 #[derive(Debug)]
