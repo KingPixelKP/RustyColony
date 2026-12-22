@@ -1,5 +1,7 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
+use std::fmt::write;
+
 use macroquad::prelude::*;
 
 use crate::map::{Map, Tile};
@@ -268,6 +270,21 @@ impl Colony {
     /// Returns the building that is at (`x`,`y`) or None if no such building exists
     pub fn build_at(&self, x: usize, y: usize) -> Option<&Building> {
         self.buildings.iter().find(|b| b.pos == (x, y))
+    }
+
+    /// Returns an iterator of `Resource`s mapped to their stock
+    pub fn stock(&self) -> impl Iterator<Item = (Resource, u32)> {
+        RESOURCES.into_iter().map(|r| (r, self.stock.get(r)))
+    }
+}
+
+impl std::fmt::Display for Colony {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} | day {} | pop {}",
+            self.name, self.day, self.population,
+        )
     }
 }
 

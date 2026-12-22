@@ -16,6 +16,16 @@ const CURSOR_TILE_OUTLINE_THICKNESS: f32 = 3.0;
 const SLOW_CAMERA_SPEED: f32 = 300.0;
 const FAST_CAMERA_SPEED: f32 = 600.0;
 
+const FONT_SIZE: f32 = 22.0;
+const LINE_HEIGHT: f32 = FONT_SIZE + 1.0;
+
+const DAY_DURATION_SECONDS: f32 = 10.0;
+
+const COLONY_INFO_LINE: f32 = 1.0;
+const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
+
+const TEXT_LEFT_PAD: f32 = 20.0;
+
 fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
     let (fx, fy) = (cam.screen_to_world(mouse_position().into()) / TILE).into();
 
@@ -26,6 +36,28 @@ fn mouse_tile(cam: &Camera2D, map: &Map) -> Option<(usize, usize)> {
     let (ux, uy) = (fx as usize, fy as usize);
 
     map.in_bounds(ux, uy).then_some((ux, uy))
+}
+
+fn draw_colony_info(colony: &Colony) {
+    draw_text(
+        &format!("{}", colony),
+        TEXT_LEFT_PAD,
+        LINE_HEIGHT * COLONY_INFO_LINE,
+        FONT_SIZE,
+        WHITE,
+    );
+}
+
+fn draw_colony_stock(colony: &Colony) {
+    for (i, (resource, stock)) in colony.stock().enumerate() {
+        draw_text(
+            &format!("{:?}: {}", resource, stock),
+            TEXT_LEFT_PAD,
+            i as f32 * LINE_HEIGHT + LINE_HEIGHT * COLONY_STOCK_LINE_START,
+            FONT_SIZE,
+            WHITE,
+        );
+    }
 }
 
 #[macroquad::main("RustyColony")]
@@ -42,8 +74,8 @@ async fn main() {
     loop {
         let delta_time = get_frame_time();
         timer += delta_time;
-        while timer >= 1.0 {
-            timer -= 1.0;
+        while timer >= DAY_DURATION_SECONDS {
+            timer -= DAY_DURATION_SECONDS;
             colony.tick();
         }
         let camera_speed_multiplier = match is_key_down(KeyCode::LeftShift) {
@@ -137,7 +169,8 @@ async fn main() {
         }
         set_default_camera();
 
-        colony.report();
+        draw_colony_info(&colony);
+        draw_colony_stock(&colony);
 
         next_frame().await
     }
