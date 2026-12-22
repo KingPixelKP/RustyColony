@@ -148,7 +148,7 @@ async fn main() {
         }
         set_default_camera();
 
-        draw_text("hello colony", 20.0, 40.0, 32.0, WHITE);
+        colony.report();
 
         next_frame().await
     }

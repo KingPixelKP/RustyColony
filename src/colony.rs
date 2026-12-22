@@ -18,6 +18,13 @@ pub enum Resource {
     Energy,
 }
 
+const RESOURCES: [Resource; 4] = [
+    Resource::Energy,
+    Resource::Food,
+    Resource::Ore,
+    Resource::Water,
+];
+
 pub enum Event {
     Quiet,
     Meteor { lost_ore: u32 },
@@ -178,7 +185,7 @@ impl Colony {
         self.buildings.len()
     }
 
-    fn report(&self) {
+    pub fn report(&self) {
         println!(
             "--- {} | day {} | pop {} | {} buildings ---",
             self.name,
@@ -186,13 +193,28 @@ impl Colony {
             self.population,
             self.build_count()
         );
-        for resource in [
-            Resource::Food,
-            Resource::Water,
-            Resource::Ore,
-            Resource::Energy,
-        ] {
+        draw_text(
+            &format!(
+                "--- {} | day {} | pop {} | {} buildings ---",
+                self.name,
+                self.day,
+                self.population,
+                self.build_count()
+            ),
+            20.0,
+            15.0 * 2.0,
+            22.0,
+            WHITE,
+        );
+        for (i, resource) in RESOURCES.into_iter().enumerate() {
             println!("{:?}: {}", resource, self.stock.get(resource));
+            draw_text(
+                &format!("{:?}: {}", resource, self.stock.get(resource)),
+                20.0,
+                i as f32 * 15.0 + 15.0 * 4.0,
+                22.0,
+                WHITE,
+            );
         }
     }
 
@@ -267,15 +289,16 @@ mod test {
         let mut map = Map::new(10, 5);
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Rock;
-
-        colony
-            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
-            .expect_err("Buildings can't be placed on rock");
+        matches!(
+            colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
+            Err(BuildError::BadTile { tile: Tile::Rock })
+        );
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Water;
-        colony
-            .build(&map, Building::new("B1", Resource::Energy, 10, (2, 2)))
-            .expect_err("Buildings can't be placed on water");
+        matches!(
+            colony.build(&map, Building::new("B1", Resource::Energy, 10, (2, 2))),
+            Err(BuildError::BadTile { tile: Tile::Water })
+        );
 
         *map.get_mut(2, 2).expect("No tile") = Tile::Ground;
         colony
@@ -324,5 +347,7 @@ mod test {
 
         assert_eq!(colony.build_count(), 0);
         assert!(colony.build_at(2, 2).is_none());
+
+        assert!(colony.demolish(2, 2).is_none());
     }
 }
