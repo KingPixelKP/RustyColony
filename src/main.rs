@@ -1,4 +1,5 @@
 mod colony;
+mod building;
 mod map;
 
 use colony::{Colony, Resource};

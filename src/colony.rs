@@ -257,7 +257,7 @@ impl std::fmt::Display for Colony {
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
     use super::*;
 
     #[test]
