@@ -1,4 +1,3 @@
-
 use crate::{
     colony::Resource,
     map::{Tile, TilePos},
@@ -142,32 +141,6 @@ impl BuildKind for SolarPanel {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ore_mine_build_only_rock() {
-        assert!(OreMine.can_build_on(Tile::Rock));
-        assert!(!OreMine.can_build_on(Tile::Ground));
-        assert!(!OreMine.can_build_on(Tile::Water));
-    }
-
-    #[test]
-    fn water_pump_build_only_water() {
-        assert!(!WaterPump.can_build_on(Tile::Rock));
-        assert!(!WaterPump.can_build_on(Tile::Ground));
-        assert!(WaterPump.can_build_on(Tile::Water));
-    }
-
-    #[test]
-    fn farm_build_only_ground() {
-        assert!(!Farm.can_build_on(Tile::Rock));
-        assert!(Farm.can_build_on(Tile::Ground));
-        assert!(!Farm.can_build_on(Tile::Water));
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BuildingState {
     UnderConstruction { days_left: u32 },
@@ -207,5 +180,40 @@ impl Building {
             }
             BuildingState::Active => Some(self.kind.output()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ore_mine_build_only_rock() {
+        assert!(OreMine.can_build_on(Tile::Rock));
+        assert!(!OreMine.can_build_on(Tile::Ground));
+        assert!(!OreMine.can_build_on(Tile::Water));
+    }
+
+    #[test]
+    fn water_pump_build_only_water() {
+        assert!(!WaterPump.can_build_on(Tile::Rock));
+        assert!(!WaterPump.can_build_on(Tile::Ground));
+        assert!(WaterPump.can_build_on(Tile::Water));
+    }
+
+    #[test]
+    fn farm_build_only_ground() {
+        assert!(!Farm.can_build_on(Tile::Rock));
+        assert!(Farm.can_build_on(Tile::Ground));
+        assert!(!Farm.can_build_on(Tile::Water));
+    }
+
+    #[test]
+    fn ore_mine_build_time() {
+        let mut building = Building::new(&OreMine, (2, 2).into());
+        assert!(building.tick().is_none());
+        assert!(building.tick().is_none());
+        assert!(building.tick().is_none());
+        assert_eq!(building.tick().expect("This should have worked"), OreMine.output());
     }
 }
