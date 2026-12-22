@@ -1,4 +1,9 @@
-use crate::{colony::Resource, map::Tile};
+use macroquad::prelude::rand;
+
+use crate::{
+    colony::Resource,
+    map::{Tile, TilePos},
+};
 
 pub trait BuildKind: std::fmt::Debug {
     /// Returns the name of this building
@@ -161,5 +166,47 @@ mod tests {
         assert!(!Farm.can_build_on(Tile::Rock));
         assert!(Farm.can_build_on(Tile::Ground));
         assert!(!Farm.can_build_on(Tile::Water));
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BuildingState {
+    UnderConstruction { days_left: u32 },
+    Active,
+}
+
+// A struct groups named fields together.
+#[derive(Debug)]
+pub struct Building {
+    pub pos: TilePos,
+    pub kind: &'static dyn BuildKind,
+    state: BuildingState,
+}
+
+impl Building {
+    // An "associated function" (like a constructor). Called as Building::new(...).
+    pub fn new(kind: &'static dyn BuildKind, pos: TilePos) -> Building {
+        Building {
+            pos,
+            kind,
+            state: BuildingState::UnderConstruction {
+                days_left: kind.build_days(),
+            },
+        }
+    }
+
+    pub fn tick(&mut self) -> Option<&[(Resource, u32)]> {
+        match self.state {
+            BuildingState::UnderConstruction { mut days_left } => {
+                days_left = days_left.saturating_sub(1);
+                if days_left == 0 {
+                    self.state = BuildingState::Active;
+                } else {
+                    self.state = BuildingState::UnderConstruction { days_left }
+                }
+                None
+            }
+            BuildingState::Active => Some(self.kind.output()),
+        }
     }
 }

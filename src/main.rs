@@ -6,9 +6,9 @@ use colony::{Colony, Resource};
 
 use macroquad::prelude::*;
 
+use crate::building::Building;
 use crate::{
     building::OreMine,
-    colony::Building,
     map::{Map, TilePos},
 };
 
@@ -150,8 +150,8 @@ async fn main() {
         }
         for b in colony.buildings() {
             draw_rectangle(
-                b.pos().x as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
-                b.pos().y as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                b.pos.x as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
+                b.pos.y as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
                 BUILDING_SIZE - TILE_GAP,
                 BUILDING_SIZE - TILE_GAP,
                 PURPLE,

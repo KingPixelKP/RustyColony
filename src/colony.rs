@@ -3,7 +3,7 @@
 use macroquad::prelude::*;
 
 use crate::{
-    building::BuildKind,
+    building::{BuildKind, Building},
     map::{Map, Tile, TilePos},
 };
 
@@ -32,24 +32,6 @@ pub enum Event {
     Quiet,
     Meteor { lost_ore: u32 },
     Trader { gives: Resource, amount: u32 },
-}
-
-// A struct groups named fields together.
-#[derive(Debug)]
-pub struct Building {
-    pos: TilePos,
-    kind: &'static dyn BuildKind,
-}
-
-impl Building {
-    // An "associated function" (like a constructor). Called as Building::new(...).
-    pub fn new(kind: &'static dyn BuildKind, pos: TilePos) -> Building {
-        Building { kind, pos }
-    }
-
-    pub fn pos(&self) -> TilePos {
-        self.pos
-    }
 }
 
 // How much of each resource the colony has stored.
@@ -85,7 +67,8 @@ impl Stockpile {
 
     // &mut self: this method is allowed to CHANGE the stockpile.
     fn add(&mut self, resource: Resource, amount: u32) {
-        *self.slot(resource) += amount;
+        let s = self.slot(resource);
+        *s = s.saturating_add(amount)
     }
 
     // &self: this method only READS the stockpile.
@@ -133,16 +116,9 @@ impl Colony {
         }
     }
 
-    /// Takes the Building by value: the colony now OWNS it.
-    pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
-        match map.get(building.pos).ok_or(BuildError::OutOfBounds)? {
-            Tile::Ground => (),
-            tile => return Err(BuildError::BadTile { tile }),
-        }
-
-        let missing: Vec<(Resource, u32)> = building
-            .kind
-            .cost()
+    /// Checks if the colony has enough resources to fullfill `cost` and subtracts if it does
+    fn pay(&mut self, cost: &[(Resource, u32)]) -> Result<(), BuildError> {
+        let missing: Vec<(Resource, u32)> = cost
             .iter()
             .filter_map(|(resource, needed)| {
                 let deficit = needed.saturating_sub(self.stock.get(*resource));
@@ -152,9 +128,20 @@ impl Colony {
         if !missing.is_empty() {
             return Err(BuildError::InsufficientResources { missing });
         }
-        for (r, a) in building.kind.cost() {
+        for (r, a) in cost {
             self.stock.remove(*r, *a);
         }
+        Ok(())
+    }
+
+    /// Takes the Building by value: the colony now OWNS it.
+    pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
+        match map.get(building.pos).ok_or(BuildError::OutOfBounds)? {
+            Tile::Ground => (),
+            tile => return Err(BuildError::BadTile { tile }),
+        }
+
+        self.pay(building.kind.cost())?;
 
         if self.build_at(building.pos).is_some() {
             return Err(BuildError::Occupied);
@@ -172,9 +159,11 @@ impl Colony {
     // One day passes: every building produces its resource.
     pub fn tick(&mut self) {
         self.day += 1;
-        for building in &self.buildings {
-            for (resource, amount) in building.kind.output() {
-                self.stock.add(*resource, *amount);
+        for building in &mut self.buildings {
+            if let Some(outputs) = building.tick() {
+                for (resource, amount) in outputs {
+                    self.stock.add(*resource, *amount);
+                }
             }
         }
         let mut applied = false;
@@ -255,6 +244,11 @@ impl Colony {
     fn full_stocks(&mut self) {
         for resource in RESOURCES {
             self.stock.add(resource, u32::MAX);
+        }
+    }
+    fn zero_stocks(&mut self) {
+        for resource in RESOURCES {
+            *self.stock.slot(resource) = 0;
         }
     }
 }
@@ -384,6 +378,7 @@ mod tests {
     fn building_cost_applies() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
+        colony.zero_stocks();
 
         assert!(matches!(
             colony.build(&map, Building::new(&TestHut, (2, 2).into())),
@@ -405,15 +400,23 @@ mod tests {
     fn building_output_adds_on_tick() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
+        colony.zero_stocks();
 
         add_building_cost(&mut colony, &TestHut);
         add_building_input(&mut colony, &TestHut);
+
+        dbg!(&colony.stock);
 
         colony
             .build(&map, Building::new(&TestHut, (2, 2).into()))
             .expect("Expected building to be built with enough resources");
 
+        dbg!(&colony.stock);
+
+        colony.tick(); //First tick to build the building
         colony.tick();
+
+        dbg!(&colony.stock);
 
         for (r, a) in TestHut.output() {
             assert!(colony.stock.get(*r) == *a);
