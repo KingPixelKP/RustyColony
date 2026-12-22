@@ -82,23 +82,6 @@ async fn main() {
             ..Default::default()
         };
 
-        if is_mouse_button_pressed(MouseButton::Left) {
-            if let Some(pos) = mouse_tile(&cam, &map) {
-                match colony.build(
-                    &map,
-                    Building::new(
-                        format!("Building{}", rand::rand()),
-                        Resource::Energy,
-                        rand::gen_range(0, 100),
-                        pos,
-                    ),
-                ) {
-                    Ok(_) => println!("Built a building at x: {} y: {}", pos.0, pos.1),
-                    Err(err) => println!("Failed to build, reason: {:?}", err),
-                }
-            };
-        }
-
         clear_background(BLACK);
         set_camera(&cam);
         for (x, y, tile) in map.tiles() {
