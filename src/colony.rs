@@ -1,6 +1,5 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-use std::fmt::write;
 
 use macroquad::prelude::*;
 
