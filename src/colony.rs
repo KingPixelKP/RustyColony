@@ -2,7 +2,10 @@
 
 use macroquad::prelude::*;
 
-use crate::map::{Map, Tile, TilePos};
+use crate::{
+    building::{self, BuildKind},
+    map::{Map, Tile, TilePos},
+};
 
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
@@ -34,26 +37,14 @@ pub enum Event {
 // A struct groups named fields together.
 #[derive(Debug)]
 pub struct Building {
-    name: String,
-    produces: Resource,
-    amount_per_day: u32,
     pos: TilePos,
+    kind: &'static dyn BuildKind,
 }
 
 impl Building {
     // An "associated function" (like a constructor). Called as Building::new(...).
-    pub fn new(
-        name: impl Into<String>,
-        produces: Resource,
-        amount_per_day: u32,
-        pos: TilePos,
-    ) -> Building {
-        Building {
-            name: name.into(),
-            produces,
-            amount_per_day,
-            pos,
-        }
+    pub fn new(kind: &'static dyn BuildKind, pos: TilePos) -> Building {
+        Building { kind, pos }
     }
 
     pub fn pos(&self) -> TilePos {
@@ -117,6 +108,7 @@ pub enum BuildError {
     OutOfBounds,
     BadTile { tile: Tile },
     Occupied,
+    InsufficientResources,
 }
 
 impl Colony {
@@ -137,6 +129,15 @@ impl Colony {
             tile => return Err(BuildError::BadTile { tile }),
         }
 
+        for (r, a) in building.kind.cost() {
+            if self.stock.get(*r) < *a {
+                return Err(BuildError::InsufficientResources);
+            }
+        }
+        for (r, a) in building.kind.cost() {
+            self.stock.remove(*r, *a);
+        }
+
         if self.build_at(building.pos).is_some() {
             return Err(BuildError::Occupied);
         }
@@ -154,7 +155,9 @@ impl Colony {
     pub fn tick(&mut self) {
         self.day += 1;
         for building in &self.buildings {
-            self.stock.add(building.produces, building.amount_per_day);
+            for (resource, amount) in building.kind.output() {
+                self.stock.add(*resource, *amount);
+            }
         }
         let mut applied = false;
         self.feed_colonists();
@@ -194,20 +197,6 @@ impl Colony {
         }
     }
 
-    fn count_producing(&self, resource: Resource) -> usize {
-        self.buildings
-            .iter()
-            .filter(|x| x.produces == resource)
-            .count()
-    }
-
-    fn total_producing(&self, resource: Resource) -> u32 {
-        self.buildings
-            .iter()
-            .filter(|x| x.produces == resource)
-            .fold(0, |acc, x| acc + x.amount_per_day)
-    }
-
     /// Removes any building in `pos`
     pub fn demolish(&mut self, pos: TilePos) -> Option<Building> {
         let i = self.buildings.iter().position(|b| b.pos == pos)?;
@@ -244,6 +233,12 @@ impl Colony {
     pub fn stock(&self) -> impl Iterator<Item = (Resource, u32)> {
         RESOURCES.into_iter().map(|r| (r, self.stock.get(r)))
     }
+
+    fn full_stocks(&mut self) {
+        for resource in RESOURCES {
+            self.stock.add(resource, u32::MAX);
+        }
+    }
 }
 
 impl std::fmt::Display for Colony {
@@ -260,35 +255,48 @@ impl std::fmt::Display for Colony {
 mod tests {
     use super::*;
 
+    #[derive(Debug)]
+    struct TestHut;
+
+    impl BuildKind for TestHut {
+        fn name(&self) -> &'static str {
+            "TestHut"
+        }
+
+        fn cost(&self) -> &'static [(Resource, u32)] {
+            &[(Resource::Ore, 10)]
+        }
+
+        fn output(&self) -> &'static [(Resource, u32)] {
+            &[(Resource::Energy, 10)]
+        }
+
+        fn input(&self) -> &'static [(Resource, u32)] {
+            &[(Resource::Food, 10)]
+        }
+    }
+
     #[test]
     fn builds_only_on_ground() {
         let mut colony = Colony::new("Test");
+        colony.full_stocks();
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Rock;
         assert!(matches!(
-            colony.build(
-                &map,
-                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 })
-            ),
+            colony.build(&map, Building::new(&TestHut, TilePos { x: 2, y: 2 })),
             Err(BuildError::BadTile { tile: Tile::Rock })
         ));
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Water;
         assert!(matches!(
-            colony.build(
-                &map,
-                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 })
-            ),
+            colony.build(&map, Building::new(&TestHut, TilePos { x: 2, y: 2 })),
             Err(BuildError::BadTile { tile: Tile::Water })
         ));
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(
-                &map,
-                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
-            )
+            .build(&map, Building::new(&TestHut, TilePos { x: 2, y: 2 }))
             .expect("Buildings can be placed on ground");
 
         assert_eq!(colony.build_count(), 1);
@@ -298,22 +306,21 @@ mod tests {
     #[test]
     fn build_at() {
         let mut colony = Colony::new("Test");
+        colony.full_stocks();
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(
-                &map,
-                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
-            )
+            .build(&map, Building::new(&TestHut, TilePos { x: 2, y: 2 }))
             .expect("Buildings can be placed on ground");
 
         assert_eq!(
             colony
                 .build_at(TilePos { x: 2, y: 2 })
                 .expect("Should have building")
-                .name,
-            "B1"
+                .kind
+                .name(),
+            "TestHut"
         );
 
         assert!(colony.build_at(TilePos { x: 3, y: 3 }).is_none());
@@ -322,14 +329,12 @@ mod tests {
     #[test]
     fn demolish() {
         let mut colony = Colony::new("Test");
+        colony.full_stocks();
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
         colony
-            .build(
-                &map,
-                Building::new("B1", Resource::Energy, 10, TilePos { x: 2, y: 2 }),
-            )
+            .build(&map, Building::new(&TestHut, TilePos { x: 2, y: 2 }))
             .expect("Buildings can be placed on ground");
 
         assert_eq!(colony.build_count(), 1);
@@ -338,11 +343,62 @@ mod tests {
             .demolish(TilePos { x: 2, y: 2 })
             .expect("This should return the building");
 
-        assert_eq!(b.name, "B1");
+        assert_eq!(b.kind.name(), "TestHut");
 
         assert_eq!(colony.build_count(), 0);
         assert!(colony.build_at(TilePos { x: 2, y: 2 }).is_none());
 
         assert!(colony.demolish(TilePos { x: 2, y: 2 }).is_none());
+    }
+
+    fn add_building_cost(colony: &mut Colony, kind: &'static dyn BuildKind) {
+        for (r, a) in kind.cost() {
+            colony.stock.add(*r, *a);
+        }
+    }
+    fn add_building_input(colony: &mut Colony, kind: &'static dyn BuildKind) {
+        for (r, a) in kind.input() {
+            colony.stock.add(*r, *a);
+        }
+    }
+
+    #[test]
+    fn building_cost_applies() {
+        let mut colony = Colony::new("Test");
+        let map = Map::fill(10, 5, Tile::Ground);
+
+        assert!(matches!(
+            colony.build(&map, Building::new(&TestHut, (2, 2).into())),
+            Err(BuildError::InsufficientResources)
+        ));
+
+        add_building_cost(&mut colony, &TestHut);
+
+        colony
+            .build(&map, Building::new(&TestHut, (2, 2).into()))
+            .expect("Expected building to be built with enough resources");
+
+        for (r, _) in TestHut.cost() {
+            assert!(colony.stock.get(*r) == 0);
+        }
+    }
+
+    #[test]
+    fn building_output_adds_on_tick() {
+        let mut colony = Colony::new("Test");
+        let map = Map::fill(10, 5, Tile::Ground);
+
+        add_building_cost(&mut colony, &TestHut);
+        add_building_input(&mut colony, &TestHut);
+
+        colony
+            .build(&map, Building::new(&TestHut, (2, 2).into()))
+            .expect("Expected building to be built with enough resources");
+
+        colony.tick();
+
+        for (r, a) in TestHut.output() {
+            assert!(colony.stock.get(*r) == *a);
+        }
     }
 }

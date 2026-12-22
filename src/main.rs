@@ -1,5 +1,5 @@
-mod colony;
 mod building;
+mod colony;
 mod map;
 
 use colony::{Colony, Resource};
@@ -7,6 +7,7 @@ use colony::{Colony, Resource};
 use macroquad::prelude::*;
 
 use crate::{
+    building::OreMine,
     colony::Building,
     map::{Map, TilePos},
 };
@@ -166,15 +167,7 @@ async fn main() {
                 WHITE,
             );
             if is_mouse_button_pressed(MouseButton::Left) {
-                match colony.build(
-                    &map,
-                    Building::new(
-                        format!("Building{}", rand::rand()),
-                        Resource::Energy,
-                        rand::gen_range(0, 100),
-                        pos,
-                    ),
-                ) {
+                match colony.build(&map, Building::new(&OreMine, pos)) {
                     Ok(()) => println!("Built a building at {:?}", pos),
                     Err(err) => println!("Failed to build at {:?}, reason: {:?}", pos, err),
                 }

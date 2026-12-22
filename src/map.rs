@@ -51,14 +51,18 @@ pub struct Map {
 }
 
 impl Map {
+    /// Creates a randomly generated `Map`
     pub fn new(width: usize, height: usize) -> Map {
         let map = (0..width * height).map(|_| rand_tile()).collect();
 
-        Map {
-            map,
-            width,
-            height,
-        }
+        Map { map, width, height }
+    }
+
+    /// Creates a `Map` filled with `filler`
+    pub fn fill(width: usize, height: usize, filler: Tile) -> Map {
+        let map = (0..width * height).map(|_| filler).collect();
+
+        Map { map, width, height }
     }
 
     pub fn in_bounds_tup(&self, x: usize, y: usize) -> bool {
@@ -68,7 +72,7 @@ impl Map {
         true
     }
 
-    pub fn in_bounds(&self, pos : TilePos) -> bool {
+    pub fn in_bounds(&self, pos: TilePos) -> bool {
         self.in_bounds_tup(pos.x, pos.y)
     }
 
