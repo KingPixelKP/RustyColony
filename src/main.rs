@@ -6,7 +6,7 @@ use colony::Colony;
 
 use macroquad::prelude::*;
 
-use crate::building::Building;
+use crate::building::{Building, BuildingState};
 use crate::{
     building::OreMine,
     map::{Map, TilePos},
@@ -154,7 +154,10 @@ async fn main() {
                 b.pos.y as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
                 BUILDING_SIZE - TILE_GAP,
                 BUILDING_SIZE - TILE_GAP,
-                PURPLE,
+                match b.state {
+                    BuildingState::Active => PURPLE,
+                    _ => GRAY,
+                },
             );
         }
         if let Some(pos) = mouse_tile(&cam, &map) {

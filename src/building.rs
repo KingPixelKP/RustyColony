@@ -179,7 +179,7 @@ pub enum BuildingState {
 pub struct Building {
     pub pos: TilePos,
     pub kind: &'static dyn BuildKind,
-    state: BuildingState,
+    pub state: BuildingState,
 }
 
 impl Building {
