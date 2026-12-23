@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 use crate::{
     colony::Resource,
     map::{Tile, TilePos},
@@ -134,7 +136,7 @@ impl BuildKind for SolarPanel {
 /// Array of all the available `BuildKind`s
 pub const BUILD_KIND_CATALOG: [&dyn BuildKind; 4] = [&Farm, &WaterPump, &OreMine, &SolarPanel];
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum BuildingState {
     UnderConstruction { days_left: u32 },
     Active,

@@ -1,8 +1,12 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
 use macroquad::prelude::*;
+use serde::{Deserialize, Serialize};
 
-use crate::{building::{Building}, map::{Map, Tile, TilePos}};
+use crate::{
+    building::Building,
+    map::{Map, Tile, TilePos},
+};
 
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
@@ -32,7 +36,7 @@ pub enum Event {
 }
 
 // How much of each resource the colony has stored.
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Stockpile {
     food: u32,
     water: u32,
@@ -264,8 +268,8 @@ impl std::fmt::Display for Colony {
 #[cfg(test)]
 mod tests {
 
-    use crate::building::BuildKind;
     use super::*;
+    use crate::building::BuildKind;
 
     fn full_stocks(colony: &mut Colony) {
         for resource in RESOURCES {

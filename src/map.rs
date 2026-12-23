@@ -2,8 +2,9 @@ use macroquad::{
     color::{BLUE, Color, DARKGREEN, GRAY},
     rand,
 };
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Tile {
     Ground,
     Water,
@@ -28,7 +29,7 @@ fn rand_tile() -> Tile {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct TilePos {
     pub x: usize,
     pub y: usize,
@@ -43,7 +44,7 @@ impl From<(usize, usize)> for TilePos {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Map {
     map: Vec<Tile>,
     width: usize,
@@ -209,5 +210,13 @@ mod tests {
             let pos: TilePos = p.into();
             assert_eq!(pos, TilePos { x: 123, y: 222 })
         }
+    }
+
+    #[test]
+    fn serialize_map() {
+        let map = Map::new(10, 22);
+        let json = serde_json::to_string(&map).expect("A Map should serialize");
+        let loaded: Map = serde_json::from_str(&json).expect("This should work");
+        assert_eq!(map, loaded)
     }
 }
