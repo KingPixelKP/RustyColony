@@ -299,6 +299,27 @@ mod tests {
         }
     }
 
+    #[derive(Debug)]
+    struct NoInputNoCostTestHut;
+
+    impl BuildKind for NoInputNoCostTestHut {
+        fn name(&self) -> &'static str {
+            "NoInputTestHut"
+        }
+
+        fn cost(&self) -> &'static [(Resource, u32)] {
+            &[]
+        }
+
+        fn output(&self) -> &'static [(Resource, u32)] {
+            &[(Resource::Ore, 10)]
+        }
+
+        fn input(&self) -> &'static [(Resource, u32)] {
+            &[]
+        }
+    }
+
     #[test]
     fn builds_only_on_ground() {
         let mut colony = Colony::new("Test");
@@ -431,6 +452,24 @@ mod tests {
 
         for (r, a) in TestHut.output() {
             dbg!((r, a));
+            assert!(colony.stock.get(*r) == *a);
+        }
+    }
+
+    #[test]
+    fn no_input_no_consume() {
+        let mut colony = Colony::new("Test");
+        let map = Map::fill(10, 5, Tile::Ground);
+        colony.zero_stocks();
+
+        colony
+            .build(&map, Building::new(&NoInputNoCostTestHut, (2, 2).into()))
+            .expect("Expected building to be built with enough resources");
+
+        colony.tick(); //First tick to build the building
+        colony.tick();
+
+        for (r, a) in TestHut.output() {
             assert!(colony.stock.get(*r) == *a);
         }
     }
