@@ -161,12 +161,8 @@ impl Colony {
         self.day += 1;
         for building in &mut self.buildings {
             let inputs = building.kind.input();
-            if building
-                .kind
-                .input()
-                .iter()
-                .all(|(r, a)| self.stock.get(*r) >= *a)
-                && let Some(outputs) = building.tick()
+            if let Some(outputs) = building.tick()
+                && inputs.iter().all(|(r, a)| self.stock.get(*r) >= *a)
             {
                 //Only ran if colony can supply building and building is built
                 for (resource, amount) in inputs {
@@ -251,17 +247,6 @@ impl Colony {
     pub fn stock(&self) -> impl Iterator<Item = (Resource, u32)> {
         RESOURCES.into_iter().map(|r| (r, self.stock.get(r)))
     }
-
-    fn full_stocks(&mut self) {
-        for resource in RESOURCES {
-            self.stock.add(resource, u32::MAX);
-        }
-    }
-    fn zero_stocks(&mut self) {
-        for resource in RESOURCES {
-            *self.stock.slot(resource) = 0;
-        }
-    }
 }
 
 impl std::fmt::Display for Colony {
@@ -276,8 +261,19 @@ impl std::fmt::Display for Colony {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
+    fn full_stocks(colony: &mut Colony) {
+        for resource in RESOURCES {
+            colony.stock.add(resource, u32::MAX);
+        }
+    }
+    fn zero_stocks(colony: &mut Colony) {
+        for resource in RESOURCES {
+            *colony.stock.slot(resource) = 0;
+        }
+    }
     #[derive(Debug)]
     struct TestHut;
 
@@ -323,7 +319,7 @@ mod tests {
     #[test]
     fn builds_only_on_ground() {
         let mut colony = Colony::new("Test");
-        colony.full_stocks();
+        full_stocks(&mut colony);
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Rock;
@@ -350,7 +346,7 @@ mod tests {
     #[test]
     fn build_at() {
         let mut colony = Colony::new("Test");
-        colony.full_stocks();
+        full_stocks(&mut colony);
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
@@ -373,7 +369,7 @@ mod tests {
     #[test]
     fn demolish() {
         let mut colony = Colony::new("Test");
-        colony.full_stocks();
+        full_stocks(&mut colony);
         let mut map = Map::new(10, 5);
 
         *map.get_mut(TilePos { x: 2, y: 2 }).expect("No tile") = Tile::Ground;
@@ -410,7 +406,7 @@ mod tests {
     fn building_cost_applies() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
-        colony.zero_stocks();
+        zero_stocks(&mut colony);
 
         assert!(matches!(
             colony.build(&map, Building::new(&TestHut, (2, 2).into())),
@@ -432,26 +428,19 @@ mod tests {
     fn building_output_adds_on_tick() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
-        colony.zero_stocks();
+        zero_stocks(&mut colony);
 
         add_building_cost(&mut colony, &TestHut);
         add_building_input(&mut colony, &TestHut);
-
-        dbg!(&colony.stock);
 
         colony
             .build(&map, Building::new(&TestHut, (2, 2).into()))
             .expect("Expected building to be built with enough resources");
 
-        dbg!(&colony.stock);
-
         colony.tick(); //First tick to build the building
         colony.tick();
 
-        dbg!(&colony.stock);
-
         for (r, a) in TestHut.output() {
-            dbg!((r, a));
             assert!(colony.stock.get(*r) == *a);
         }
     }
@@ -460,7 +449,7 @@ mod tests {
     fn no_input_no_consume() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
-        colony.zero_stocks();
+        zero_stocks(&mut colony);
 
         colony
             .build(&map, Building::new(&NoInputNoCostTestHut, (2, 2).into()))
@@ -469,7 +458,7 @@ mod tests {
         colony.tick(); //First tick to build the building
         colony.tick();
 
-        for (r, a) in TestHut.output() {
+        for (r, a) in NoInputNoCostTestHut.output() {
             assert!(colony.stock.get(*r) == *a);
         }
     }

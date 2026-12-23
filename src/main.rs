@@ -75,7 +75,7 @@ fn draw_string_list(vec: Vec<&str>) {
         );
     }
 }
-fn draw_selectable_string_list(vec: Vec<&str>, selected: usize) {
+fn draw_selectable_string_list(vec: &[&str], selected: usize) {
     for (i, string) in vec.iter().enumerate() {
         draw_text(
             string,
@@ -110,6 +110,8 @@ async fn main() {
     let mut target = vec2(0.0, 0.0);
     let mut timer = 0.0;
     let mut selected = 0;
+
+    let kind_names: Vec<&str> = BUILD_KIND_CATALOG.iter().map(|k| k.name()).collect();
 
     loop {
         let delta_time = get_frame_time();
@@ -220,10 +222,7 @@ async fn main() {
 
         draw_colony_info(&colony);
         draw_colony_stock(&colony);
-        draw_selectable_string_list(
-            BUILD_KIND_CATALOG.iter().map(|k| k.name()).collect(),
-            selected,
-        );
+        draw_selectable_string_list(&kind_names, selected);
 
         next_frame().await
     }

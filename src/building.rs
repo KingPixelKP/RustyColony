@@ -12,23 +12,21 @@ pub trait BuildKind: std::fmt::Debug {
     fn output(&self) -> &'static [(Resource, u32)];
     /// Returns the amount of `Resource` this building produces
     fn output_off(&self, resource: Resource) -> u32 {
-        for (res, am) in self.output() {
-            if *res == resource {
-                return *am;
-            }
-        }
-        0
+        self.output()
+            .iter()
+            .find(|(res, _)| *res == resource)
+            .map_or(0, |(_, a)| *a)
     }
     /// Returns an array of the resources this building consumes per day and in which amount
-    fn input(&self) -> &'static [(Resource, u32)];
+    fn input(&self) -> &'static [(Resource, u32)] {
+        &[]
+    }
     /// Returns the amount of `Resource` this building consumes
     fn input_off(&self, resource: Resource) -> u32 {
-        for (res, am) in self.input() {
-            if *res == resource {
-                return *am;
-            }                                                                                                                                                                                         
-        }
-        0
+        self.input()
+            .iter()
+            .find(|(res, _)| *res == resource)
+            .map_or(0, |(_, a)| *a)
     }
     /// Returns the number of days this building takes to build
     fn build_days(&self) -> u32 {
@@ -82,10 +80,6 @@ impl BuildKind for WaterPump {
         &[(Resource::Water, 8)]
     }
 
-    fn input(&self) -> &'static [(Resource, u32)] {
-        &[]
-    }
-
     fn can_build_on(&self, tile: Tile) -> bool {
         tile == Tile::Water
     }
@@ -135,10 +129,6 @@ impl BuildKind for SolarPanel {
     fn output(&self) -> &'static [(Resource, u32)] {
         &[(Resource::Energy, 5)]
     }
-
-    fn input(&self) -> &'static [(Resource, u32)] {
-        &[]
-    }
 }
 
 /// Array of all the available `BuildKind`s
@@ -170,14 +160,12 @@ impl Building {
         }
     }
 
-    pub fn tick(&mut self) -> Option<&[(Resource, u32)]> {
-        match self.state {
-            BuildingState::UnderConstruction { mut days_left } => {
-                days_left = days_left.saturating_sub(1);
-                if days_left == 0 {
+    pub fn tick(&mut self) -> Option<&'static [(Resource, u32)]> {
+        match &mut self.state {
+            BuildingState::UnderConstruction { days_left } => {
+                *days_left -= 1;
+                if *days_left == 0 {
                     self.state = BuildingState::Active;
-                } else {
-                    self.state = BuildingState::UnderConstruction { days_left }
                 }
                 None
             }
