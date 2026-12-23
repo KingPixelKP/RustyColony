@@ -144,7 +144,7 @@ impl Colony {
         if self.build_at(building.pos).is_some() {
             return Err(BuildError::Occupied);
         }
-        
+
         self.pay(building.kind.cost())?;
 
         self.buildings.push(building);
@@ -160,7 +160,18 @@ impl Colony {
     pub fn tick(&mut self) {
         self.day += 1;
         for building in &mut self.buildings {
-            if let Some(outputs) = building.tick() {
+            let inputs = building.kind.input();
+            if building
+                .kind
+                .input()
+                .iter()
+                .all(|(r, a)| self.stock.get(*r) >= *a)
+                && let Some(outputs) = building.tick()
+            {
+                //Only ran if colony can supply building and building is built
+                for (resource, amount) in inputs {
+                    self.stock.remove(*resource, *amount);
+                }
                 for (resource, amount) in outputs {
                     self.stock.add(*resource, *amount);
                 }
@@ -280,11 +291,11 @@ mod tests {
         }
 
         fn output(&self) -> &'static [(Resource, u32)] {
-            &[(Resource::Energy, 10)]
+            &[(Resource::Ore, 10)]
         }
 
         fn input(&self) -> &'static [(Resource, u32)] {
-            &[(Resource::Food, 10)]
+            &[(Resource::Energy, 10)]
         }
     }
 
@@ -419,6 +430,7 @@ mod tests {
         dbg!(&colony.stock);
 
         for (r, a) in TestHut.output() {
+            dbg!((r, a));
             assert!(colony.stock.get(*r) == *a);
         }
     }
