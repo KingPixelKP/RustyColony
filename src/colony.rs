@@ -136,22 +136,22 @@ impl Colony {
 
     /// Takes the Building by value: the colony now OWNS it.
     pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
-        match map.get(building.pos).ok_or(BuildError::OutOfBounds)? {
-            Tile::Ground => (),
-            tile => return Err(BuildError::BadTile { tile }),
+        let tile = map.get(building.pos).ok_or(BuildError::OutOfBounds)?;
+        if !building.kind.can_build_on(tile) {
+            return Err(BuildError::BadTile { tile });
         }
-
-        self.pay(building.kind.cost())?;
 
         if self.build_at(building.pos).is_some() {
             return Err(BuildError::Occupied);
         }
+        
+        self.pay(building.kind.cost())?;
 
         self.buildings.push(building);
         Ok(())
     }
 
-    /// Returns an iterator over the buildings in the Colony
+    /// Returns an iterator over the buildings in the `Colony`
     pub fn buildings(&self) -> impl Iterator<Item = &Building> {
         self.buildings.iter()
     }
