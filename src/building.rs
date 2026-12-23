@@ -154,8 +154,11 @@ impl Building {
         Building {
             pos,
             kind,
-            state: BuildingState::UnderConstruction {
-                days_left: kind.build_days(),
+            state: match kind.build_days() {
+                0 => BuildingState::Active,
+                _ => BuildingState::UnderConstruction {
+                    days_left: kind.build_days(),
+                },
             },
         }
     }
@@ -163,7 +166,7 @@ impl Building {
     pub fn tick(&mut self) -> Option<&'static [(Resource, u32)]> {
         match &mut self.state {
             BuildingState::UnderConstruction { days_left } => {
-                *days_left -= 1;
+                *days_left = days_left.saturating_sub(1);
                 if *days_left == 0 {
                     self.state = BuildingState::Active;
                 }

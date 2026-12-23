@@ -1,6 +1,6 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-use macroquad::prelude::*;
+use macroquad::{miniquad::fs::Response, prelude::*};
 
 use crate::{
     building::{BuildKind, Building},
@@ -54,6 +54,10 @@ impl Default for Stockpile {
     }
 }
 
+enum StockPileError {
+    InsufficientResources { missing: Vec<(Resource, u32)> },
+}
+
 impl Stockpile {
     /// Returns the `Stockpile` attribute for the desired `Resource`
     fn slot(&mut self, resource: Resource) -> &mut u32 {
@@ -86,6 +90,23 @@ impl Stockpile {
         let s = self.slot(resource);
         *s = s.saturating_sub(amount);
     }
+
+    /// Checks if the `Stockpile` has enough resources to "pay" for `bill`. Will return an error with the missing resources if the `Stockpile` can´t "pay".
+    fn pay(&mut self, bill: &[(Resource, u32)]) -> Result<(), StockPileError> {
+        let missing: Vec<(Resource, u32)> = bill
+            .iter()
+            .filter_map(|(resource, needed)| {
+                let deficit = needed.saturating_sub(self.get(*resource));
+                (deficit > 0).then_some((*resource, deficit))
+            })
+            .collect();
+
+        if !missing.is_empty() {
+            return Err(StockPileError::InsufficientResources { missing });
+        }
+        bill.iter().for_each(|(r, a)| self.remove(*r, *a));
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -116,24 +137,6 @@ impl Colony {
         }
     }
 
-    /// Checks if the colony has enough resources to fullfill `cost` and subtracts if it does
-    fn pay(&mut self, cost: &[(Resource, u32)]) -> Result<(), BuildError> {
-        let missing: Vec<(Resource, u32)> = cost
-            .iter()
-            .filter_map(|(resource, needed)| {
-                let deficit = needed.saturating_sub(self.stock.get(*resource));
-                (deficit > 0).then_some((*resource, deficit))
-            })
-            .collect();
-        if !missing.is_empty() {
-            return Err(BuildError::InsufficientResources { missing });
-        }
-        for (r, a) in cost {
-            self.stock.remove(*r, *a);
-        }
-        Ok(())
-    }
-
     /// Takes the Building by value: the colony now OWNS it.
     pub fn build(&mut self, map: &Map, building: Building) -> Result<(), BuildError> {
         let tile = map.get(building.pos).ok_or(BuildError::OutOfBounds)?;
@@ -145,7 +148,12 @@ impl Colony {
             return Err(BuildError::Occupied);
         }
 
-        self.pay(building.kind.cost())?;
+        match self.stock.pay(building.kind.cost()) {
+            Ok(_) => Ok(()),
+            Err(StockPileError::InsufficientResources { missing }) => {
+                Err(BuildError::InsufficientResources { missing })
+            }
+        }?;
 
         self.buildings.push(building);
         Ok(())
@@ -162,7 +170,7 @@ impl Colony {
         for building in &mut self.buildings {
             let inputs = building.kind.input();
             if let Some(outputs) = building.tick()
-                && inputs.iter().all(|(r, a)| self.stock.get(*r) >= *a)
+                && self.stock.pay(inputs).is_ok()
             {
                 //Only ran if colony can supply building and building is built
                 for (resource, amount) in inputs {
@@ -459,6 +467,28 @@ mod tests {
         colony.tick();
 
         for (r, a) in NoInputNoCostTestHut.output() {
+            assert!(colony.stock.get(*r) == *a);
+        }
+    }
+
+    #[test]
+    fn build_tick_when_no_inpuy() {
+        let mut colony = Colony::new("Test");
+        let map = Map::fill(10, 5, Tile::Ground);
+        zero_stocks(&mut colony);
+
+        add_building_cost(&mut colony, &TestHut);
+
+        colony
+            .build(&map, Building::new(&TestHut, (2, 2).into()))
+            .expect("Expected building to be built with enough resources");
+
+        colony.tick(); //First tick to build the building even with no input
+
+        add_building_input(&mut colony, &TestHut);
+
+        colony.tick();
+        for (r, a) in TestHut.output() {
             assert!(colony.stock.get(*r) == *a);
         }
     }
