@@ -170,9 +170,6 @@ impl Colony {
                 && self.stock.pay(inputs).is_ok()
             {
                 //Only ran if colony can supply building and building is built
-                for (resource, amount) in inputs {
-                    self.stock.remove(*resource, *amount);
-                }
                 for (resource, amount) in outputs {
                     self.stock.add(*resource, *amount);
                 }
