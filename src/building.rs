@@ -136,26 +136,69 @@ impl BuildKind for SolarPanel {
 /// Array of all the available `BuildKind`s
 pub const BUILD_KIND_CATALOG: [&dyn BuildKind; 4] = [&Farm, &WaterPump, &OreMine, &SolarPanel];
 
+fn find_kind(name: &str) -> Option<&'static dyn BuildKind> {
+    let index = BUILD_KIND_CATALOG.iter().position(|k| k.name() == name)?;
+    Some(BUILD_KIND_CATALOG[index])
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum BuildingState {
     UnderConstruction { days_left: u32 },
     Active,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct SavedBuilding {
+    kind: String,
+    pos: TilePos,
+    state: BuildingState,
+}
+
 // A struct groups named fields together.
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(into = "SavedBuilding", try_from = "SavedBuilding")]
 pub struct Building {
-    pub pos: TilePos,
     pub kind: &'static dyn BuildKind,
+    pub pos: TilePos,
     pub state: BuildingState,
+}
+
+impl From<Building> for SavedBuilding {
+    fn from(value: Building) -> Self {
+        SavedBuilding {
+            kind: value.kind.name().to_string(),
+            pos: value.pos,
+            state: value.state,
+        }
+    }
+}
+
+impl TryFrom<SavedBuilding> for Building {
+    type Error = String;
+
+    fn try_from(value: SavedBuilding) -> Result<Self, Self::Error> {
+        let kind = find_kind(&value.kind).ok_or_else(|| format!("Unknown kind: {}", value.kind))?;
+
+        Ok(Building {
+            kind,
+            pos: value.pos,
+            state: value.state,
+        })
+    }
+}
+
+impl PartialEq for Building {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind.name() == other.kind.name() && self.pos == other.pos && self.state == other.state
+    }
 }
 
 impl Building {
     // An "associated function" (like a constructor). Called as Building::new(...).
     pub fn new(kind: &'static dyn BuildKind, pos: TilePos) -> Building {
         Building {
-            pos,
             kind,
+            pos,
             state: match kind.build_days() {
                 0 => BuildingState::Active,
                 _ => BuildingState::UnderConstruction {
@@ -214,5 +257,38 @@ mod tests {
             building.tick().expect("This should have worked"),
             OreMine.output()
         );
+    }
+
+    #[test]
+    fn building_serialization() {
+        let building = Building::new(&OreMine, (2, 2).into());
+        let json = serde_json::to_string(&building).expect("Buildings should be serializable");
+        let loaded: Building = serde_json::from_str(&json).expect("This should work");
+
+        assert_eq!(building, loaded);
+    }
+
+    #[test]
+    fn building_serialization_bad_kind() {
+        #[derive(Debug)]
+        struct Unkown;
+        impl BuildKind for Unkown {
+            fn name(&self) -> &'static str {
+                "Unkown"
+            }
+
+            fn cost(&self) -> &'static [(Resource, u32)] {
+                todo!()
+            }
+
+            fn output(&self) -> &'static [(Resource, u32)] {
+                todo!()
+            }
+        }
+
+        let building = Building::new(&Unkown, (2, 2).into());
+        let json = serde_json::to_string(&building)
+            .expect("Buildings should be serializable no matter if kind is known or not");
+        serde_json::from_str::<Building>(&json).expect_err("This should not work");
     }
 }
