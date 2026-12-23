@@ -7,10 +7,7 @@ use colony::Colony;
 use macroquad::prelude::*;
 
 use crate::building::{BUILD_KIND_CATALOG, Building, BuildingState};
-use crate::{
-    building::OreMine,
-    map::{Map, TilePos},
-};
+use crate::map::{Map, TilePos};
 
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
