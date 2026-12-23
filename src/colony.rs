@@ -1,11 +1,8 @@
 // A tiny text-only colony. No graphics yet: that comes in step 2.
 
-use macroquad::{miniquad::fs::Response, prelude::*};
+use macroquad::prelude::*;
 
-use crate::{
-    building::{BuildKind, Building},
-    map::{Map, Tile, TilePos},
-};
+use crate::{building::{Building}, map::{Map, Tile, TilePos}};
 
 const DEFAULT_POPULATION: u32 = 5;
 const WATER_DRANK_PER_DAY: u32 = 1;
@@ -270,6 +267,7 @@ impl std::fmt::Display for Colony {
 #[cfg(test)]
 mod tests {
 
+    use crate::building::BuildKind;
     use super::*;
 
     fn full_stocks(colony: &mut Colony) {
