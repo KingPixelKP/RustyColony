@@ -422,4 +422,6 @@ mod tests {
             assert!(colony.stock.get(*r) == *a);
         }
     }
+
+    //TODO: build(), can_build_on tests
 }

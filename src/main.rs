@@ -6,7 +6,7 @@ use colony::Colony;
 
 use macroquad::prelude::*;
 
-use crate::building::{Building, BuildingState};
+use crate::building::{BUILD_KIND_CATALOG, Building, BuildingState};
 use crate::{
     building::OreMine,
     map::{Map, TilePos},
@@ -64,6 +64,29 @@ fn draw_colony_info(colony: &Colony) {
     );
 }
 
+fn draw_string_list(vec: Vec<&str>) {
+    for (i, string) in vec.iter().enumerate() {
+        draw_text(
+            string,
+            TEXT_LEFT_PAD * 20.0,
+            i as f32 * LINE_HEIGHT + LINE_HEIGHT * COLONY_STOCK_LINE_START,
+            FONT_SIZE,
+            WHITE,
+        );
+    }
+}
+fn draw_selectable_string_list(vec: Vec<&str>, selected: usize) {
+    for (i, string) in vec.iter().enumerate() {
+        draw_text(
+            string,
+            TEXT_LEFT_PAD * 20.0,
+            i as f32 * LINE_HEIGHT + LINE_HEIGHT * COLONY_STOCK_LINE_START,
+            FONT_SIZE,
+            if selected == i { RED } else { WHITE },
+        );
+    }
+}
+
 fn draw_colony_stock(colony: &Colony) {
     for (i, (resource, stock)) in colony.stock().enumerate() {
         draw_text(
@@ -86,6 +109,7 @@ async fn main() {
     let mut zoom = 1.0;
     let mut target = vec2(0.0, 0.0);
     let mut timer = 0.0;
+    let mut selected = 0;
 
     loop {
         let delta_time = get_frame_time();
@@ -123,6 +147,19 @@ async fn main() {
                 y: 0.0,
             };
         }
+        if is_key_down(KeyCode::Key1) {
+            selected = 0;
+        }
+        if is_key_down(KeyCode::Key2) {
+            selected = 1;
+        }
+        if is_key_down(KeyCode::Key3) {
+            selected = 2;
+        }
+        if is_key_down(KeyCode::Key4) {
+            selected = 3;
+        }
+
         let (_, wheel) = mouse_wheel();
         //Multiply by zoom itself so that when zoom is small (far, and thus more sensitive) the steps remain equal
         //0.1 is the step size
@@ -156,7 +193,7 @@ async fn main() {
                 BUILDING_SIZE - TILE_GAP,
                 match b.state {
                     BuildingState::Active => PURPLE,
-                    _ => GRAY,
+                    _ => DARKGRAY,
                 },
             );
         }
@@ -170,8 +207,8 @@ async fn main() {
                 WHITE,
             );
             if is_mouse_button_pressed(MouseButton::Left) {
-                match colony.build(&map, Building::new(&OreMine, pos)) {
-                    Ok(()) => println!("Built a {:?} at {:?}", OreMine, pos),
+                match colony.build(&map, Building::new(BUILD_KIND_CATALOG[selected], pos)) {
+                    Ok(()) => println!("Built a {:?} at {:?}", BUILD_KIND_CATALOG[selected], pos),
                     Err(err) => println!("Failed to build at {:?}, reason: {:?}", pos, err),
                 }
             };
@@ -183,6 +220,10 @@ async fn main() {
 
         draw_colony_info(&colony);
         draw_colony_stock(&colony);
+        draw_selectable_string_list(
+            BUILD_KIND_CATALOG.iter().map(|k| k.name()).collect(),
+            selected,
+        );
 
         next_frame().await
     }

@@ -26,7 +26,7 @@ pub trait BuildKind: std::fmt::Debug {
         for (res, am) in self.input() {
             if *res == resource {
                 return *am;
-            }
+            }                                                                                                                                                                                         
         }
         0
     }
@@ -141,6 +141,9 @@ impl BuildKind for SolarPanel {
     }
 }
 
+/// Array of all the available `BuildKind`s
+pub const BUILD_KIND_CATALOG: [&dyn BuildKind; 4] = [&Farm, &WaterPump, &OreMine, &SolarPanel];
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BuildingState {
     UnderConstruction { days_left: u32 },
@@ -214,6 +217,9 @@ mod tests {
         assert!(building.tick().is_none());
         assert!(building.tick().is_none());
         assert!(building.tick().is_none());
-        assert_eq!(building.tick().expect("This should have worked"), OreMine.output());
+        assert_eq!(
+            building.tick().expect("This should have worked"),
+            OreMine.output()
+        );
     }
 }
