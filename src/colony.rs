@@ -36,7 +36,7 @@ pub enum Event {
 }
 
 // How much of each resource the colony has stored.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Stockpile {
     food: u32,
     water: u32,
@@ -110,7 +110,7 @@ impl Stockpile {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Colony {
     name: String,
     day: u32,
@@ -471,7 +471,7 @@ mod tests {
     }
 
     #[test]
-    fn build_tick_when_no_inpuy() {
+    fn build_tick_when_no_input() {
         let mut colony = Colony::new("Test");
         let map = Map::fill(10, 5, Tile::Ground);
         zero_stocks(&mut colony);

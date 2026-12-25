@@ -1,6 +1,10 @@
 mod building;
 mod colony;
 mod map;
+mod save;
+
+use std::fs;
+use std::path::Path;
 
 use colony::Colony;
 
@@ -8,6 +12,7 @@ use macroquad::prelude::*;
 
 use crate::building::{BUILD_KIND_CATALOG, Building, BuildingState};
 use crate::map::{Map, TilePos};
+use crate::save::Game;
 
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
@@ -100,8 +105,16 @@ fn draw_colony_stock(colony: &Colony) {
 async fn main() {
     rand::srand(macroquad::miniquad::date::now() as u64);
 
-    let map = Map::new(100, 100);
-    let mut colony = Colony::new("New Colony 1");
+    let mut game = match Game::load(Path::new("game.json")) {
+        Ok(game) => game,
+        Err(err) => {
+            eprintln!("Failed to save game: {:?}", err);
+            Game {
+                map: Map::new(100, 100),
+                colony: Colony::new("New Colony 1"),
+            }
+        }
+    };
 
     let mut zoom = 1.0;
     let mut target = vec2(0.0, 0.0);
@@ -111,11 +124,18 @@ async fn main() {
     let kind_names: Vec<&str> = BUILD_KIND_CATALOG.iter().map(|k| k.name()).collect();
 
     loop {
+        if is_quit_requested() || is_key_pressed(KeyCode::Escape) {
+            match game.save(Path::new("game.json")) {
+                Ok(_) => println!("Game saved"),
+                Err(err) => eprintln!("Failed to save game: {:?}", err),
+            }
+            break;
+        }
         let delta_time = get_frame_time();
         timer += delta_time;
         while timer >= DAY_DURATION_SECONDS {
             timer -= DAY_DURATION_SECONDS;
-            colony.tick();
+            game.colony.tick();
         }
         let camera_speed_multiplier = if is_key_down(KeyCode::LeftShift) {
             FAST_CAMERA_SPEED / zoom
@@ -175,7 +195,7 @@ async fn main() {
 
         clear_background(BLACK);
         set_camera(&cam);
-        for (pos, tile) in map.tiles() {
+        for (pos, tile) in game.map.tiles() {
             draw_rectangle(
                 pos.x as f32 * TILE,
                 pos.y as f32 * TILE,
@@ -184,7 +204,7 @@ async fn main() {
                 tile.color(),
             );
         }
-        for b in colony.buildings() {
+        for b in game.colony.buildings() {
             draw_rectangle(
                 b.pos.x as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
                 b.pos.y as f32 * TILE + (TILE - BUILDING_SIZE) / 2.0,
@@ -196,7 +216,7 @@ async fn main() {
                 },
             );
         }
-        if let Some(pos) = mouse_tile(&cam, &map) {
+        if let Some(pos) = mouse_tile(&cam, &game.map) {
             draw_rectangle_lines(
                 pos.x as f32 * TILE,
                 pos.y as f32 * TILE,
@@ -206,19 +226,22 @@ async fn main() {
                 WHITE,
             );
             if is_mouse_button_pressed(MouseButton::Left) {
-                match colony.build(&map, Building::new(BUILD_KIND_CATALOG[selected], pos)) {
+                match game
+                    .colony
+                    .build(&game.map, Building::new(BUILD_KIND_CATALOG[selected], pos))
+                {
                     Ok(()) => println!("Built a {:?} at {:?}", BUILD_KIND_CATALOG[selected], pos),
                     Err(err) => println!("Failed to build at {:?}, reason: {:?}", pos, err),
                 }
             };
             if is_mouse_button_pressed(MouseButton::Right) {
-                colony.demolish(pos);
+                game.colony.demolish(pos);
             };
         }
         set_default_camera();
 
-        draw_colony_info(&colony);
-        draw_colony_stock(&colony);
+        draw_colony_info(&game.colony);
+        draw_colony_stock(&game.colony);
         draw_selectable_string_list(&kind_names, selected);
 
         next_frame().await
