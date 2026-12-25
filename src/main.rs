@@ -30,6 +30,8 @@ const DAY_DURATION_SECONDS: f32 = 1.0;
 const COLONY_INFO_LINE: f32 = 1.0;
 const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
 
+const STATUS_LINE: f32 = 8.0;
+
 const TEXT_LEFT_PAD: f32 = 20.0;
 
 fn tile_to_world(pos: &TilePos) -> Vec2 {
@@ -104,10 +106,15 @@ fn draw_colony_stock(colony: &Colony) {
 async fn main() {
     rand::srand(macroquad::miniquad::date::now() as u64);
 
+    let mut status = String::new();
+
     let mut game = match Game::load(Path::new("game.json")) {
         Ok(game) => game,
         Err(err) => {
-            eprintln!("Failed to save game: {:?}", err);
+            {
+                status = format!("Failed to load game: {:?}", err);
+                eprintln!("{}", status);
+            }
             Game {
                 map: Map::new(100, 100),
                 colony: Colony::new("New Colony 1"),
@@ -177,6 +184,27 @@ async fn main() {
         if is_key_down(KeyCode::Key4) {
             selected = 3;
         }
+        if is_key_pressed(KeyCode::F5) {
+            match game.save(Path::new("game.json")) {
+                Ok(_) => {
+                    status = "Game saved".to_owned();
+                    println!("{}", status);
+                }
+                Err(err) => eprintln!("Failed to save game: {:?}", err),
+            }
+        }
+        if is_key_pressed(KeyCode::F9) {
+            game = match Game::load(Path::new("game.json")) {
+                Ok(game) => game,
+                Err(err) => {
+                    {
+                        status = format!("Failed to load game: {:?}", err);
+                        eprintln!("{}", status);
+                    }
+                    game
+                }
+            };
+        }
 
         let (_, wheel) = mouse_wheel();
         //Multiply by zoom itself so that when zoom is small (far, and thus more sensitive) the steps remain equal
@@ -239,6 +267,13 @@ async fn main() {
         }
         set_default_camera();
 
+        draw_text(
+            &status,
+            TEXT_LEFT_PAD,
+            LINE_HEIGHT * STATUS_LINE,
+            FONT_SIZE,
+            WHITE,
+        );
         draw_colony_info(&game.colony);
         draw_colony_stock(&game.colony);
         draw_selectable_string_list(&kind_names, selected);
