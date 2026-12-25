@@ -3,7 +3,6 @@ mod colony;
 mod map;
 mod save;
 
-use std::fs;
 use std::path::Path;
 
 use colony::Colony;

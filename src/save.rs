@@ -1,4 +1,4 @@
-use std::{error, fmt::format, fs, io::Error};
+use std::fs;
 
 use serde::{Deserialize, Serialize};
 
@@ -54,7 +54,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
 
-    use tempfile::{NamedTempFile, tempfile};
+    use tempfile::NamedTempFile;
 
     use super::*;
 
