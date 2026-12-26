@@ -54,6 +54,8 @@ impl Game {
 #[cfg(test)]
 mod tests {
 
+    use std::path::Path;
+
     use tempfile::NamedTempFile;
 
     use super::*;
@@ -72,7 +74,6 @@ mod tests {
     }
 
     #[test]
-
     fn save_load() {
         let file = NamedTempFile::new().expect("Failed to create temp file");
 
@@ -85,5 +86,20 @@ mod tests {
         let copy = Game::load(file.path()).expect("This should work");
 
         assert_eq!(game, copy)
+    }
+
+    #[test]
+    fn load_fails_on_missing_file() {
+        assert!(matches!(
+            Game::load(Path::new("nofile.json")),
+            Err(SaveError::Io(_))
+        ))
+    }
+
+    #[test]
+    fn load_fails_on_bad_json() {
+        let json = r#"{bad : bad}"#;
+
+        assert!(matches!(Game::from_json(json), Err(SaveError::Json(_))))
     }
 }
