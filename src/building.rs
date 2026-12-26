@@ -137,8 +137,7 @@ impl BuildKind for SolarPanel {
 pub const BUILD_KIND_CATALOG: [&dyn BuildKind; 4] = [&Farm, &WaterPump, &OreMine, &SolarPanel];
 
 fn find_kind(name: &str) -> Option<&'static dyn BuildKind> {
-    let index = BUILD_KIND_CATALOG.iter().position(|k| k.name() == name)?;
-    Some(BUILD_KIND_CATALOG[index])
+    BUILD_KIND_CATALOG.into_iter().find(|k| k.name() == name)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

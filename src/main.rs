@@ -3,6 +3,7 @@ mod colony;
 mod map;
 mod save;
 
+use std::fmt::format;
 use std::path::Path;
 
 use colony::Colony;
@@ -33,6 +34,8 @@ const COLONY_STOCK_LINE_START: f32 = COLONY_INFO_LINE + 1.0;
 const STATUS_LINE: f32 = 8.0;
 
 const TEXT_LEFT_PAD: f32 = 20.0;
+
+const SAVE_PATH: &str = "game.json";
 
 fn tile_to_world(pos: &TilePos) -> Vec2 {
     Vec2 {
@@ -108,7 +111,7 @@ async fn main() {
 
     let mut status = String::new();
 
-    let mut game = match Game::load(Path::new("game.json")) {
+    let mut game = match Game::load(Path::new(SAVE_PATH)) {
         Ok(game) => game,
         Err(err) => {
             {
@@ -131,7 +134,7 @@ async fn main() {
 
     loop {
         if is_quit_requested() || is_key_pressed(KeyCode::Escape) {
-            match game.save(Path::new("game.json")) {
+            match game.save(Path::new(SAVE_PATH)) {
                 Ok(_) => println!("Game saved"),
                 Err(err) => eprintln!("Failed to save game: {:?}", err),
             }
@@ -185,23 +188,28 @@ async fn main() {
             selected = 3;
         }
         if is_key_pressed(KeyCode::F5) {
-            match game.save(Path::new("game.json")) {
+            match game.save(Path::new(SAVE_PATH)) {
                 Ok(_) => {
                     status = "Game saved".to_owned();
                     println!("{}", status);
                 }
-                Err(err) => eprintln!("Failed to save game: {:?}", err),
+                Err(err) => {
+                    status = format!("Failed to save game: {:?}", err);
+                    eprintln!("{}", status);
+                }
             }
         }
         if is_key_pressed(KeyCode::F9) {
-            game = match Game::load(Path::new("game.json")) {
-                Ok(game) => game,
+            match Game::load(Path::new("game.json")) {
+                Ok(loaded) => {
+                    game = loaded;
+                    timer = 0.0;
+                    status = "Game loaded".to_owned();
+                    println!("{}", status);
+                }
                 Err(err) => {
-                    {
-                        status = format!("Failed to load game: {:?}", err);
-                        eprintln!("{}", status);
-                    }
-                    game
+                    status = format!("Failed to load game: {:?}", err);
+                    eprintln!("{}", status);
                 }
             };
         }
