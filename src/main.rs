@@ -3,7 +3,6 @@ mod colony;
 mod map;
 mod save;
 
-use std::fmt::format;
 use std::path::Path;
 
 use colony::Colony;
@@ -12,7 +11,7 @@ use macroquad::prelude::*;
 
 use crate::building::{BUILD_KIND_CATALOG, Building, BuildingState};
 use crate::map::{Map, TilePos};
-use crate::save::Game;
+use crate::save::{Game, SaveError};
 
 const TILE: f32 = 32.0;
 const TILE_GAP: f32 = 1.0;
@@ -114,9 +113,11 @@ async fn main() {
     let mut game = match Game::load(Path::new(SAVE_PATH)) {
         Ok(game) => game,
         Err(err) => {
-            {
-                status = format!("Failed to load game: {:?}", err);
-                eprintln!("{}", status);
+            let first_run =
+                matches!(&err, SaveError::Io(e) if e.kind() == std::io::ErrorKind::NotFound);
+            if !first_run {
+                eprintln!("Can't load {SAVE_PATH}: {err:?}");
+                return;
             }
             Game {
                 map: Map::new(100, 100),
@@ -135,7 +136,7 @@ async fn main() {
     loop {
         if is_quit_requested() || is_key_pressed(KeyCode::Escape) {
             match game.save(Path::new(SAVE_PATH)) {
-                Ok(_) => println!("Game saved"),
+                Ok(()) => println!("Game saved"),
                 Err(err) => eprintln!("Failed to save game: {:?}", err),
             }
             break;
@@ -189,7 +190,7 @@ async fn main() {
         }
         if is_key_pressed(KeyCode::F5) {
             match game.save(Path::new(SAVE_PATH)) {
-                Ok(_) => {
+                Ok(()) => {
                     status = "Game saved".to_owned();
                     println!("{}", status);
                 }
@@ -200,7 +201,7 @@ async fn main() {
             }
         }
         if is_key_pressed(KeyCode::F9) {
-            match Game::load(Path::new("game.json")) {
+            match Game::load(Path::new(SAVE_PATH)) {
                 Ok(loaded) => {
                     game = loaded;
                     timer = 0.0;

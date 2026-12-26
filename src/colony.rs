@@ -150,7 +150,7 @@ impl Colony {
         }
 
         match self.stock.pay(building.kind.cost()) {
-            Ok(_) => Ok(()),
+            Ok(()) => Ok(()),
             Err(StockPileError::InsufficientResources { missing }) => {
                 Err(BuildError::InsufficientResources { missing })
             }
